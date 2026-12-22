@@ -459,7 +459,8 @@ export default function CardDetailPanel({
       onClick={handleClose}
     >
       <div
-        className={`relative w-full sm:max-w-5xl max-h-[95dvh] sm:max-h-[90dvh] bg-surface border border-border rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl transition-all duration-200 ${
+        // Fixed height, not max-height: the previous/next buttons must stay put under the pointer.
+        className={`relative w-full sm:max-w-5xl h-[95dvh] sm:h-[min(90dvh,48rem)] bg-surface border border-border rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl transition-all duration-200 ${
           visible
             ? "opacity-100 translate-y-0 sm:scale-100"
             : "opacity-0 translate-y-8 sm:scale-95"

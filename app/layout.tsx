@@ -123,8 +123,8 @@ export default function RootLayout({
                   url: "https://www.findthatcard.net",
                   logo: "https://www.findthatcard.net/brand/cardicon.svg",
                   sameAs: [
-                    "https://www.instagram.com/card_cultist/",
-                    "https://www.tiktok.com/@cardboardcultist",
+                    "https://www.instagram.com/cardboard.cultist/",
+                    "https://www.tiktok.com/@cardboard.cultist",
                     "https://www.youtube.com/@card_cultist",
                   ],
                 },
@@ -135,8 +135,8 @@ export default function RootLayout({
                   url: "https://www.findthatcard.net/about",
                   jobTitle: "MTG Content Creator",
                   sameAs: [
-                    "https://www.instagram.com/card_cultist/",
-                    "https://www.tiktok.com/@cardboardcultist",
+                    "https://www.instagram.com/cardboard.cultist/",
+                    "https://www.tiktok.com/@cardboard.cultist",
                     "https://www.youtube.com/@card_cultist",
                   ],
                 },

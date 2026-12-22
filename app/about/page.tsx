@@ -32,7 +32,7 @@ export default function AboutPage() {
 
         <section className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10">
           <Image
-            src="/brand/Cardboard Cultist Profile Pic.png"
+            src="/brand/cardboard-cultist.webp"
             alt="Cardboard Cultist logo"
             width={180}
             height={180}
@@ -49,7 +49,7 @@ export default function AboutPage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <a
-                href="https://www.instagram.com/card_cultist/"
+                href="https://www.instagram.com/cardboard.cultist/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClass}
@@ -57,7 +57,7 @@ export default function AboutPage() {
                 Instagram
               </a>
               <a
-                href="https://www.tiktok.com/@cardboardcultist"
+                href="https://www.tiktok.com/@cardboard.cultist"
                 target="_blank"
                 rel="noopener noreferrer"
                 className={socialLinkClass}
