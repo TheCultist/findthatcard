@@ -9,10 +9,12 @@ import { useState, useEffect } from "react";
 
 interface CardCardProps {
   card: CardResult;
+  /** Place in the grid, for the staggered entrance. */
+  index?: number;
   onCardClick?: (card: CardResult) => void;
 }
 
-export default function CardCard({ card, onCardClick }: CardCardProps) {
+export default function CardCard({ card, index = 0, onCardClick }: CardCardProps) {
   const [activeFaceIndex, setActiveFaceIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
@@ -68,18 +70,21 @@ export default function CardCard({ card, onCardClick }: CardCardProps) {
   return (
     <div
       onClick={handleClick}
-      className="group cursor-pointer rounded-xl border border-border bg-surface-muted p-2 transition-all hover:border-accent/40 hover:shadow-lg hover:shadow-accent/5 sm:p-4"
+      className="group flex animate-deal cursor-pointer flex-col"
+      // The first rows are dealt one card after the other; the rest arrive together.
+      style={{ animationDelay: `${Math.min(index, 14) * 35}ms` }}
     >
+      {/* Scryfall asks for whole, unaltered card images: lift the card, never zoom or crop it. */}
       {imageSrc && !imageFailed ? (
-        <div className="mb-2 aspect-[5/7] overflow-hidden rounded-lg border border-border bg-surface relative sm:mb-3">
-          <div className={`w-full h-full transition-all duration-300 ${isFlipping ? 'scale-x-0 opacity-0' : 'scale-x-100 opacity-100'}`}>
+        <div className="relative aspect-[488/680] overflow-hidden rounded-[4.75%/3.5%] bg-surface-muted shadow-md shadow-black/20 transition duration-300 ease-out group-focus-within:-translate-y-1.5 group-focus-within:shadow-xl group-focus-within:shadow-black/40 group-hover:-translate-y-1.5 group-hover:shadow-xl group-hover:shadow-black/40">
+          <div className={`relative h-full w-full transition-all duration-300 ${isFlipping ? "scale-x-0 opacity-0" : "scale-x-100 opacity-100"}`}>
             <Image
               src={imageSrc}
               alt={card.name}
               fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
               unoptimized
-              className="object-cover transition-transform group-hover:scale-105"
+              className="object-contain"
               onError={() => {
                 if (card.image_uris.small && imageSrc !== card.image_uris.small) {
                   setImageSrc(card.image_uris.small);
@@ -92,7 +97,7 @@ export default function CardCard({ card, onCardClick }: CardCardProps) {
           {hasFaces && (
             <button
               onClick={handleFlipClick}
-              className="absolute top-2 right-2 rounded-full bg-black/60 p-2 text-white shadow-lg transition-all hover:bg-black/80 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-accent/50 backdrop-blur-sm z-10"
+              className="absolute right-2 top-[12%] z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/70 text-white shadow-lg transition-colors after:absolute after:-inset-1 after:content-[''] hover:bg-black focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               aria-label="Flip card"
               title="Flip card"
               disabled={isFlipping}
@@ -115,32 +120,28 @@ export default function CardCard({ card, onCardClick }: CardCardProps) {
           )}
         </div>
       ) : (
-        <div className="mb-2 flex aspect-[5/7] items-center justify-center rounded-lg border border-border bg-surface text-xs text-muted sm:mb-3">
+        <div className="flex aspect-[488/680] items-center justify-center rounded-[4.75%/3.5%] border border-border bg-surface text-sm text-muted">
           No image
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-1 sm:gap-2">
-        <h3 className="flex-1 min-w-0 text-xs font-semibold text-foreground group-hover:text-accent sm:text-base sm:pr-2">
+      <div className="mt-3 flex flex-1 items-start justify-between gap-2">
+        <h3 className="min-w-0 flex-1 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-accent">
           {/* Its click bubbles to the tile's onClick, so no handler of its own. */}
           <button
             type="button"
-            className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
+            className="block w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span className="line-clamp-2">{card.name}</span>
           </button>
         </h3>
-        <div className="hidden flex-shrink-0 mt-0.5 min-w-[60px] items-center justify-end sm:flex">
-          {card.mana_cost ? (
-            <ManaCost manaCost={card.mana_cost} />
-          ) : (
-            <span className="text-xs text-muted">—</span>
-          )}
+        <div className="mt-0.5 hidden flex-shrink-0 items-center sm:flex">
+          {card.mana_cost && <ManaCost manaCost={card.mana_cost} />}
         </div>
       </div>
 
       {offers.length > 0 && (
-        <div className="mt-2 flex gap-1.5 sm:mt-3 sm:gap-2">
+        <div className="mt-2 flex gap-1.5">
           {offers.map((o) => (
             <a
               key={o.id}
@@ -157,18 +158,18 @@ export default function CardCard({ card, onCardClick }: CardCardProps) {
                 }
                 track("buy_click", { store: o.id, surface: "grid", card: card.name });
               }}
-              className={`${STORE_BUTTON_CLASS} flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-2 py-1.5 ${
+              className={`${STORE_BUTTON_CLASS} flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1.5 ${
                 o.href ? "" : "cursor-not-allowed opacity-50"
               }`}
             >
-              <span className="text-xs font-semibold tabular-nums text-white sm:text-sm">{o.price}</span>
+              <span className="text-sm font-semibold tabular-nums text-white">{o.price}</span>
               <Image
                 src={o.logo}
                 alt={o.name}
                 width={100}
                 height={20}
                 unoptimized
-                className="h-3 w-auto max-w-full object-contain sm:h-3.5"
+                className="h-3 w-auto max-w-full object-contain opacity-90"
               />
             </a>
           ))}

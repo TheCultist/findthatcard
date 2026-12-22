@@ -75,22 +75,22 @@ function fetchCardDetail(id: string): Promise<CardDetailData | null> {
 const AXIS_LOCK_PX = 8;
 
 /** Logo flush left, price flush right: the two stores read as a small comparison table. */
-const BUY_BUTTON_CLASS = `${STORE_BUTTON_CLASS} flex flex-1 items-center justify-between gap-3 px-4 py-2.5`;
+const BUY_BUTTON_CLASS = `${STORE_BUTTON_CLASS} flex min-h-[44px] min-w-0 flex-1 items-center justify-between gap-2 px-3 sm:px-4`;
 
 const RARITY_COLORS: Record<string, string> = {
-  common: "text-gray-500 dark:text-gray-400",
-  uncommon: "text-slate-400 dark:text-slate-300",
-  rare: "text-yellow-500 dark:text-yellow-400",
-  mythic: "text-orange-500 dark:text-orange-400",
-  special: "text-purple-500 dark:text-purple-400",
-  bonus: "text-purple-500 dark:text-purple-400",
+  common: "text-muted",
+  uncommon: "text-slate-600 dark:text-slate-300",
+  rare: "text-yellow-800 dark:text-yellow-400",
+  mythic: "text-orange-700 dark:text-orange-400",
+  special: "text-purple-700 dark:text-purple-300",
+  bonus: "text-purple-700 dark:text-purple-300",
 };
 
 const LEGALITY_STYLES: Record<string, { bg: string; text: string; label: string }> = {
-  legal: { bg: "bg-green-100/60 border-green-300/50 dark:bg-green-900/60 dark:border-green-700/50", text: "text-green-700 dark:text-green-300", label: "Legal" },
+  legal: { bg: "bg-green-100/60 border-green-300/50 dark:bg-green-900/60 dark:border-green-700/50", text: "text-green-800 dark:text-green-300", label: "Legal" },
   not_legal: { bg: "bg-surface-muted border-border", text: "text-muted", label: "Not Legal" },
-  banned: { bg: "bg-red-100/60 border-red-300/50 dark:bg-red-900/60 dark:border-red-700/50", text: "text-red-700 dark:text-red-400", label: "Banned" },
-  restricted: { bg: "bg-yellow-100/60 border-yellow-300/50 dark:bg-yellow-900/60 dark:border-yellow-700/50", text: "text-yellow-700 dark:text-yellow-400", label: "Restricted" },
+  banned: { bg: "bg-red-100/60 border-red-300/50 dark:bg-red-900/60 dark:border-red-700/50", text: "text-red-800 dark:text-red-300", label: "Banned" },
+  restricted: { bg: "bg-yellow-100/60 border-yellow-300/50 dark:bg-yellow-900/60 dark:border-yellow-700/50", text: "text-yellow-800 dark:text-yellow-300", label: "Restricted" },
 };
 
 const KEY_FORMATS = [
@@ -138,7 +138,7 @@ function CardFaceView({ face }: {
       </div>
 
       {face.type_line && (
-        <p className="text-xs font-medium text-muted uppercase tracking-wide border-b border-border pb-2">
+        <p className="text-sm font-medium text-muted border-b border-border pb-2">
           {face.type_line}
         </p>
       )}
@@ -434,8 +434,8 @@ export default function CardDetailPanel({
   const hasFaces = detailData?.card_faces && detailData.card_faces.length > 1;
 
   const rarityColor = detailData?.rarity
-    ? (RARITY_COLORS[detailData.rarity] ?? "text-gray-400")
-    : "text-gray-400";
+    ? (RARITY_COLORS[detailData.rarity] ?? "text-muted")
+    : "text-muted";
 
   // Plain links on purpose: CardTrader fuzzy-redirects any name+set slug to its nearest blueprint,
   // but only for browser-like requests, so a server-side pre-check sees 404s the user never would.
@@ -454,12 +454,12 @@ export default function CardDetailPanel({
       }}
       onClose={onClose}
       className={`fixed inset-0 z-[60] m-0 hidden open:flex h-full max-h-none w-full max-w-none items-end sm:items-center justify-center border-0 p-0 sm:p-4 text-foreground backdrop:bg-transparent transition-all duration-200 ${
-        visible && !isSwipingAway ? "bg-foreground/60 backdrop-blur-sm" : "bg-transparent pointer-events-none"
+        visible && !isSwipingAway ? "bg-black/70 backdrop-blur-sm" : "bg-transparent pointer-events-none"
       }`}
       onClick={handleClose}
     >
       <div
-        className={`relative w-full sm:max-w-4xl max-h-[95dvh] sm:max-h-[90dvh] bg-surface border border-border rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl transition-all duration-200 ${
+        className={`relative w-full sm:max-w-5xl max-h-[95dvh] sm:max-h-[90dvh] bg-surface border border-border rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl transition-all duration-200 ${
           visible
             ? "opacity-100 translate-y-0 sm:scale-100"
             : "opacity-0 translate-y-8 sm:scale-95"
@@ -498,7 +498,7 @@ export default function CardDetailPanel({
               <button
                 onClick={() => navigate(-1)}
                 disabled={!hasPrev || isNavigating}
-                className="p-2 text-muted transition-colors hover:text-foreground hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-muted"
+                className="flex h-11 w-11 items-center justify-center text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent transition-colors hover:text-foreground hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-muted"
                 aria-label="Previous card"
                 title="Previous card (←)"
               >
@@ -508,7 +508,7 @@ export default function CardDetailPanel({
               <button
                 onClick={() => navigate(1)}
                 disabled={!hasNext || isNavigating}
-                className="p-2 text-muted transition-colors hover:text-foreground hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-muted"
+                className="flex h-11 w-11 items-center justify-center text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent transition-colors hover:text-foreground hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-muted"
                 aria-label="Next card"
                 title="Next card (→)"
               >
@@ -518,9 +518,9 @@ export default function CardDetailPanel({
           )}
 
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <h2 id={titleId} className="text-base font-bold text-foreground truncate">{card.name}</h2>
+            <h2 id={titleId} className="truncate font-display text-xl font-bold tracking-wide text-foreground">{card.name}</h2>
             {detailData?.rarity && (
-              <span className={`text-xs font-medium flex-shrink-0 ${rarityColor}`}>
+              <span className={`hidden flex-shrink-0 text-sm font-medium sm:inline ${rarityColor}`}>
                 {capitalize(detailData.rarity)}
               </span>
             )}
@@ -546,7 +546,7 @@ export default function CardDetailPanel({
 
           <button
             onClick={handleClose}
-            className="flex-shrink-0 -mr-1 p-2.5 rounded-xl text-muted hover:text-foreground hover:bg-surface-muted transition-colors"
+            className="flex-shrink-0 -mr-1 flex h-11 w-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent text-muted hover:text-foreground hover:bg-surface-muted transition-colors"
             aria-label="Close"
           >
             <XMarkIcon className="w-5 h-5" />
@@ -573,16 +573,16 @@ export default function CardDetailPanel({
           }}
         >
           <div className="flex flex-col sm:flex-row gap-0 sm:gap-6 p-4 sm:p-6">
-            <div className="flex-shrink-0 flex flex-col items-center gap-3 sm:w-64 lg:w-72">
-              <div className="w-56 sm:w-full aspect-[5/7] relative rounded-lg overflow-hidden border border-border bg-surface-muted shadow-lg">
+            <div className="flex-shrink-0 flex flex-col items-center gap-3 sm:w-64 lg:w-80">
+              <div className="w-60 sm:w-full aspect-[488/680] relative rounded-[4.75%/3.5%] overflow-hidden bg-surface-muted shadow-xl shadow-black/30">
                 {imageSrc ? (
                   <Image
                     src={imageSrc}
                     alt={card.name}
                     fill
                     unoptimized
-                    sizes="(max-width: 640px) 192px, (max-width: 1024px) 256px, 288px"
-                    className="object-cover"
+                    sizes="(max-width: 640px) 240px, (max-width: 1024px) 256px, 320px"
+                    className="object-contain"
                     priority
                   />
                 ) : (
@@ -598,9 +598,9 @@ export default function CardDetailPanel({
                     <button
                       key={i}
                       onClick={() => setActiveFace(i)}
-                      className={`px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+                      className={`min-h-[40px] px-3 text-sm rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         activeFace === i
-                          ? "bg-accent border-accent text-white"
+                          ? "bg-brand border-brand text-on-brand"
                           : "bg-surface-muted border-border text-muted hover:border-accent/50 hover:text-foreground"
                       }`}
                     >
@@ -614,7 +614,8 @@ export default function CardDetailPanel({
                 <div className="sm:hidden text-center text-xs text-muted space-y-0.5">
                   <p className="text-foreground font-medium">{detailData.set_name}</p>
                   <p>
-                    #{detailData.collector_number} · {detailData.set.toUpperCase()}
+                    #{detailData.collector_number} · {detailData.set.toUpperCase()} ·{" "}
+                    <span className={`font-medium ${rarityColor}`}>{capitalize(detailData.rarity)}</span>
                   </p>
                   {detailData.artist && <p>Art by {detailData.artist}</p>}
                 </div>
@@ -634,22 +635,15 @@ export default function CardDetailPanel({
                 <>
                   {!hasFaces ? (
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="text-lg font-bold text-foreground leading-tight">
-                            {detailData.name}
-                          </h3>
-                        </div>
+                      {/* The name is the dialog's title, right above. */}
+                      <div className="flex items-start justify-between gap-2 border-b border-border pb-2">
+                        <p className="font-medium text-muted">{detailData.type_line}</p>
                         {detailData.mana_cost && (
                           <div className="flex-shrink-0 mt-1">
                             <ManaCost manaCost={detailData.mana_cost} />
                           </div>
                         )}
                       </div>
-
-                      <p className="text-xs font-medium text-muted uppercase tracking-wide border-b border-border pb-2">
-                        {detailData.type_line}
-                      </p>
 
                       {detailData.oracle_text && (
                         <OracleText text={detailData.oracle_text} />
@@ -720,7 +714,7 @@ export default function CardDetailPanel({
 
                   {detailData.legalities && (
                     <div className="border-t border-border pt-3">
-                      <p className="text-xs text-muted-soft uppercase tracking-wide mb-2">Legalities</p>
+                      <p className="mb-2 text-sm font-medium text-foreground">Legalities</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                         {KEY_FORMATS.map(({ key, label }) => {
                           const status = detailData.legalities![key];
@@ -746,7 +740,7 @@ export default function CardDetailPanel({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent transition-colors"
+                      className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent transition-colors"
                     >
                       <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Open on Scryfall</span>
@@ -764,7 +758,7 @@ export default function CardDetailPanel({
                       </div>
                     )}
                   </div>
-                  <p className="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide border-b border-border pb-2">
+                  <p className="text-sm font-medium text-muted border-b border-border pb-2">
                     {card.type_line}
                   </p>
                   {card.oracle_text && <OracleText text={card.oracle_text} />}
@@ -775,7 +769,7 @@ export default function CardDetailPanel({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent transition-colors"
+                      className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-accent transition-colors"
                     >
                       <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 flex-shrink-0" />
                       <span>Open on Scryfall</span>
@@ -789,7 +783,7 @@ export default function CardDetailPanel({
 
         <div className="flex-shrink-0 border-t border-border px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] bg-surface sm:pb-3">
           {/* DOM order follows the preferred store so tab order matches what's on screen. */}
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex gap-2">
             {offers.map((store) => (
               <a
                 key={store.id}
@@ -814,7 +808,7 @@ export default function CardDetailPanel({
                   width={100}
                   height={20}
                   unoptimized
-                  className="h-4 w-auto"
+                  className="h-3.5 w-auto sm:h-4"
                 />
                 {store.price ? (
                   <span className="text-sm font-semibold tabular-nums text-white">{store.price}</span>
@@ -824,7 +818,7 @@ export default function CardDetailPanel({
               </a>
             ))}
           </div>
-          <p className="mt-2 text-center text-[11px] leading-snug text-muted-soft">
+          <p className="mt-2 text-center text-xs leading-snug text-muted-soft">
             Affiliate links. Buying through them supports the site at no extra cost to you.
           </p>
         </div>

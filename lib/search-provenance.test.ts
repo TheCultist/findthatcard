@@ -26,7 +26,7 @@ function check(name: string, cond: boolean, detail?: string): void {
 
 const ran = (query: string, failed = false): LastRun => ({ query, failed });
 
-// Search button gating: differs-from-last-run or failed; undoing an edit disables again.
+// "Run query" button gating: differs-from-last-run or failed; undoing an edit disables again.
 {
   check("unchanged text cannot run", !canRunEdited("t:goblin c:r", ran("t:goblin c:r")));
   check("changed text can run", canRunEdited("t:elf c:r", ran("t:goblin c:r")));

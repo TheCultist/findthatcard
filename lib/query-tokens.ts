@@ -997,6 +997,35 @@ export const FIELD_ALIASES: Record<string, string> = {
   strategy: "strategy",
 };
 
+/** The kinds of filter the UI tells apart by color. */
+export type TokenCategory = "type" | "color" | "number" | "tag" | "legal";
+
+const CATEGORY_FIELDS: Record<TokenCategory, readonly string[]> = {
+  // What the card is and says
+  type: ["t", "o", "fo", "kw", "name", "is", "not", "has", "ft", "lore"],
+  // Colors and mana
+  color: ["c", "id", "m", "devotion", "produces"],
+  // Anything counted or priced
+  number: ["mv", "power", "toughness", "pt", "loyalty", "def", "usd", "eur", "tix", "year", "date", "cheapest"],
+  // Tagger tags and artwork
+  tag: ["function", "art"],
+  // Formats, sets, rarity and where it was printed
+  legal: ["format", "banned", "restricted", "legal", "set", "rarity", "st", "cn", "block", "in", "cube", "game"],
+};
+
+const CATEGORY_BY_FIELD = new Map(
+  (Object.entries(CATEGORY_FIELDS) as [TokenCategory, readonly string[]][]).flatMap(([category, fields]) =>
+    fields.map((field) => [field, category] as const)
+  )
+);
+
+/** The category of a field chip (aliases included); undefined for display options and unknown fields. */
+export function tokenCategory(token: Pick<QueryToken, "type" | "field">): TokenCategory | undefined {
+  if (token.type !== "field" || !token.field) return undefined;
+  const field = token.field.toLowerCase();
+  return CATEGORY_BY_FIELD.get(FIELD_ALIASES[field] ?? field);
+}
+
 const normalizeText = (value: string) =>
   value
     .toLowerCase()

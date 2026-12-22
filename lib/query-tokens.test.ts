@@ -6,7 +6,7 @@
 
 import assert from "node:assert/strict";
 import seo from "@/data/seo-queries.json";
-import { getColorSemanticSelectors, getTokenMetadata, tokenizeQuery } from "@/lib/query-tokens";
+import { getColorSemanticSelectors, getTokenMetadata, tokenCategory, tokenizeQuery } from "@/lib/query-tokens";
 import { SCRYFALL_FIELDS } from "@/lib/scryfall/query-ast";
 
 let passed = 0;
@@ -140,6 +140,17 @@ function chipsCoverQuery(q: string): boolean {
   check(`chips cover all ${pages.length} SEO queries exactly (whitespace aside)`, uncovered.length === 0, uncovered[0]?.scryfallQuery);
   const oddChips = pages.flatMap((p) => tokenizeQuery(p.scryfallQuery)).filter((t) => t.type === "text" && !/^(or|and)$/i.test(t.raw));
   check("no SEO query has a plain-text chip (every clause is a field)", oddChips.length === 0, oddChips[0]?.raw);
+}
+
+// Chip colors: aliases share their field's category, connectives and display options have none.
+{
+  const categories = (q: string) => tokenizeQuery(q).map((t) => tokenCategory(t) ?? "-").join(" ");
+  check(
+    "chip categories cover each kind of filter",
+    categories("type:elf CMC<=3 ci:ub otag:ramp f:modern") === "type number color tag legal",
+    categories("type:elf CMC<=3 ci:ub otag:ramp f:modern")
+  );
+  check("no category for or, parentheses, plain words and order:", categories("(a or order:cmc)") === "- - - - -", categories("(a or order:cmc)"));
 }
 
 console.log(`\nAll ${passed} query-token self-checks passed.`);

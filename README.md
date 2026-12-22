@@ -9,7 +9,7 @@ A Magic: The Gathering card search tool that converts natural language queries i
 - **Natural Language Search**: Describe what you're looking for in plain English
 - **AI Extraction Pipeline**: One schema-constrained AI call extracts colors, formats, types, keywords, stats, tags, and strategies, then deterministic guardrails validate the result against live Scryfall/Tagger catalogs
 - **Direct Scryfall Query Support**: Enter Scryfall queries directly (e.g., `t:creature c:r`) — the app detects and passes them through without conversion
-- **Editable Query Field**: View the generated Scryfall query as tokenized chips; click a chip to switch its operator, value or field (numbers, colors, rarity, formats, is/not flags, platform, sort options), turn an `or` into an `and`, exclude or remove any term, pick type/keyword/set values from the cached catalogs (multi-select becomes an OR group), or use the Edit button to change the raw text. Edits only change the text: Search (or Enter) runs them, stays disabled while the text matches the last run, and a cue marks results from the previous query
+- **Editable Query Field**: View the generated Scryfall query as chips colored by category (type, color, number, tag, format), the same colors used in the home page demo and `/explain`; click a chip to switch its operator, value or field (numbers, colors, rarity, formats, is/not flags, platform, sort options), turn an `or` into an `and`, exclude or remove any term, pick type/keyword/set values from the cached catalogs (multi-select becomes an OR group), or use the Edit button to change the raw text. Edits only change the text: "Run query" (or Enter) runs them, stays disabled while the text matches the last run, and a cue marks results from the previous query
 - **Query Provenance**: After an edited query runs, a “Refined from” note keeps the original natural-language request visible; submitting a new natural-language search over chip edits offers one-click “Restore my edited query”
 - **Query Explainer**: `/explain` shows what each part of a Scryfall query does, reads it in plain English, and flags broken syntax
 - **Scryfall Tagger Support**: Native support for art and function tags from [Scryfall Tagger](https://tagger.scryfall.com)
@@ -18,11 +18,13 @@ A Magic: The Gathering card search tool that converts natural language queries i
 - **Similar Card Search**: Find cards similar to a named card, including art-alike search via Tagger data
 - **Pagination**: 60 cards per page with Previous/Next and jump-to-page controls
 - **Sorting**: Order results by name, mana value, price (USD) or release date, ascending or descending; Scryfall sorts the whole result set and the order is kept in the URL
-- **Recent Searches**: The last 8 searches are shown under the search box (stored only in the browser), with remove, clear-all and arrow-key navigation
+- **Recent Searches**: The last 8 searches are shown under the home search box, and under the header search box when it has focus (stored only in the browser), with remove, clear-all and arrow-key navigation
 - **Card Detail Panel**: Tap any card to open a full detail sheet with legalities, keywords, and buy links
 - **Buy Links**: CardTrader and TCGPlayer affiliate buttons per card, with 404-fallback handling
+- **Home Page Demo**: Three real searches rotate through phrase, syntax and cards; pausable, off with reduced motion, one click runs the search
 - **Example Query Chips**: 350+ example queries shown as random chips on each load
 - **Pro Tips**: Rotating tips displayed during search loading
+- **Sticky Search**: On results pages the search box stays in the header; `/` jumps to it
 - **Responsive Design**: Works on desktop, tablet, and mobile with swipe-to-dismiss on mobile panels
 - **Dark Mode**: System-aware with manual toggle, persisted to localStorage
 

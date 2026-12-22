@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import ThemeToggle from "@/app/components/ThemeToggle";
+import SiteFooter from "@/app/components/SiteFooter";
+import SiteHeader from "@/app/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -16,20 +16,12 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-4 flex justify-end">
-          <ThemeToggle />
-        </div>
+    <main className="min-h-screen bg-background">
+      <SiteHeader />
+      <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6 sm:pt-12">
         {/* Header */}
         <div className="mb-8">
-          <Link
-            href="/"
-            className="text-accent hover:underline text-sm mb-4 inline-block"
-          >
-            ← Back to search
-          </Link>
-          <h1 className="font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold uppercase tracking-tight text-foreground sm:text-5xl">
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-muted">Last updated: November 5, 2026</p>
@@ -38,7 +30,7 @@ export default function PrivacyPage() {
         {/* Content */}
         <div className="prose max-w-none space-y-6 text-muted">
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Summary</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Summary</h2>
             <p className="text-sm leading-relaxed">
               Find That Card is a search tool for Magic: The Gathering cards. There are no user accounts, no
               advertising networks and no advertising or tracking cookies. The site itself sets no cookies at all.
@@ -46,7 +38,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Your Searches</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Your Searches</h2>
             <p className="text-sm leading-relaxed">
               When you search, the text you type is sent to our server and processed as follows:
             </p>
@@ -69,7 +61,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Stored in Your Browser</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Stored in Your Browser</h2>
             <p className="text-sm leading-relaxed">
               We use your browser&apos;s local storage (not cookies) for the following, which never leave your device:
             </p>
@@ -87,7 +79,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Analytics</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Analytics</h2>
             <p className="text-sm leading-relaxed">
               We use Vercel Web Analytics, which is privacy-friendly and does not use cookies. It records aggregate
               page views and a few anonymous events, such as opening a card or clicking a buy link (including the
@@ -100,7 +92,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Affiliate Links</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Affiliate Links</h2>
             <p className="text-sm leading-relaxed">
               Buy links to CardTrader and TCGPlayer, and the CavernHold banner, are affiliate links: we may earn a
               commission if you buy something, at no extra cost to you. We don&apos;t share any data with these
@@ -110,7 +102,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Bug Reports</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Bug Reports</h2>
             <p className="text-sm leading-relaxed">
               If you use the bug report button, your description, your search, the generated Scryfall query and the
               screenshot you choose to attach (if any) are emailed to us through Resend. We use them only to fix
@@ -119,7 +111,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Third-Party Services</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Third-Party Services</h2>
             <ul className="list-disc list-inside mt-3 space-y-2 text-sm">
               <li>
                 <strong>Scryfall</strong>: card data and community tags are fetched by our server. Card images and
@@ -143,7 +135,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Data Storage</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Data Storage</h2>
             <p className="text-sm leading-relaxed">
               We have no database of users or searches. To keep the service fast and fair, our server briefly holds
               in memory recent query conversions and per-IP request counts for rate limiting; these are discarded
@@ -152,7 +144,7 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Your Rights</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Your Rights</h2>
             <p className="text-sm leading-relaxed">
               Under GDPR and other privacy regulations, you have the right to:
             </p>
@@ -165,29 +157,15 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-semibold text-foreground mb-3">Contact</h2>
+            <h2 className="font-display text-xl font-semibold tracking-wide text-foreground mb-3">Contact</h2>
             <p className="text-sm leading-relaxed">
               If you have questions about this privacy policy, please contact us at findthatcard@thecultist.it.
             </p>
           </section>
         </div>
 
-        {/* Footer */}
-        <footer className="mt-16 border-t border-border pt-8 text-center text-xs text-muted">
-          <p>
-            Unofficial fan content. Card data and images from{" "}
-            <a
-              href="https://scryfall.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent hover:underline"
-            >
-              Scryfall
-            </a>
-            . Not endorsed by Wizards of the Coast or Scryfall.
-          </p>
-        </footer>
       </div>
+      <SiteFooter />
     </main>
   );
 }

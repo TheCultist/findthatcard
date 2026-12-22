@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Syne, DM_Sans } from "next/font/google";
+import { DM_Sans, IBM_Plex_Mono, Oswald } from "next/font/google";
 import Script from "next/script";
 import ScrollToTop from "./components/ScrollToTop";
 import CookieBanner from "./components/CookieBanner";
 import ConsentAnalytics from "./components/ConsentAnalytics";
 import "./globals.css";
 
-const syne = Syne({
+// The condensed face of the share image.
+const oswald = Oswald({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-display",
@@ -18,6 +19,13 @@ const dmSans = DM_Sans({
   variable: "--font-sans",
 });
 
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-mono",
+});
+
 const defaultDescription =
   "Search MTG cards in plain English. Natural language MTG search with Scryfall Tagger art & function tags. Find Commander, Modern & Pauper cards fast.";
 
@@ -25,6 +33,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f3f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#171412" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -70,7 +82,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${syne.variable} ${dmSans.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${oswald.variable} ${dmSans.variable} ${plexMono.variable}`}>
       <head>
         <meta
           name="impact-site-verification"

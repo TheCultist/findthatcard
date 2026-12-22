@@ -37,21 +37,21 @@ export default function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <div className="h-10 w-10 rounded-lg border border-border bg-surface-muted" />
+      <div className="h-11 w-11" />
     );
   }
 
   return (
     <button
       onClick={toggleTheme}
-      className="rounded-lg border border-border bg-surface-muted p-2 text-foreground shadow-sm transition-all hover:border-accent/50 hover:bg-accent-muted"
+      className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
       {theme === "dark" ? (
-        <SunIcon className="h-6 w-6" />
+        <SunIcon className="h-5 w-5" />
       ) : (
-        <MoonIcon className="h-6 w-6" />
+        <MoonIcon className="h-5 w-5" />
       )}
     </button>
   );

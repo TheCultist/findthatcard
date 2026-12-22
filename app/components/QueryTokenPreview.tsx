@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getTokenMetadata, tokenizeQuery, QueryToken, TokenMetadata } from "@/lib/query-tokens";
+import {
+  getTokenMetadata,
+  tokenCategory,
+  tokenizeQuery,
+  type QueryToken,
+  type TokenCategory,
+  type TokenMetadata,
+} from "@/lib/query-tokens";
 import {
   applyCatalogSelection,
   catalogCurrentValue,
@@ -73,15 +80,27 @@ export function useSetNames(tokens: TokenMetadata[]) {
   return (token: TokenMetadata) => setNames[normalizeSetCode(token.value)] || "Unknown set";
 }
 
-/* Token styling: light mode = light bg + dark text (WCAG 4.5:1), dark mode = dark bg + light text */
-export const getTokenClassName = (token: TokenMetadata) => {
-  const base =
-    "border border-solid rounded";
-  if (token.type === "group") {
-    return `${base} bg-surface-muted border-border text-muted`;
-  }
-  /* Field + logical: accent theme, mode-aware contrast */
-  return `${base} bg-accent-muted border-accent/40 text-accent dark:bg-accent-muted-dark dark:border-accent/50 dark:text-accent`;
+/** Syntax text colors, for words that stand next to the chip they turn into. */
+export const TOKEN_TEXT_CLASS: Record<TokenCategory, string> = {
+  type: "text-tok-type",
+  color: "text-tok-color",
+  number: "text-tok-number",
+  tag: "text-tok-tag",
+  legal: "text-tok-legal",
+};
+
+/* The chip fill is the text color at 12%, which keeps 4.5:1 in both modes (see globals.css). */
+const TOKEN_CHIP_CLASS: Record<TokenCategory, string> = {
+  type: "border-tok-type/35 bg-tok-type/[0.12] text-tok-type",
+  color: "border-tok-color/35 bg-tok-color/[0.12] text-tok-color",
+  number: "border-tok-number/35 bg-tok-number/[0.12] text-tok-number",
+  tag: "border-tok-tag/35 bg-tok-tag/[0.12] text-tok-tag",
+  legal: "border-tok-legal/35 bg-tok-legal/[0.12] text-tok-legal",
+};
+
+export const getTokenClassName = (token: Pick<QueryToken, "type" | "field">) => {
+  const category = tokenCategory(token);
+  return `rounded-md border border-solid ${category ? TOKEN_CHIP_CLASS[category] : "border-border bg-surface-muted text-muted"}`;
 };
 
 
@@ -341,6 +360,15 @@ export function QueryVariantMenu({
   );
 }
 
+/** Centers a chip's popup under it, then pulls it back inside the viewport. */
+function placePopup(chip: HTMLElement) {
+  const popup = chip.lastElementChild as HTMLElement;
+  const { left, width } = chip.getBoundingClientRect();
+  const viewport = document.documentElement.clientWidth;
+  const wanted = left + (width - popup.offsetWidth) / 2;
+  popup.style.left = `${Math.max(12, Math.min(wanted, viewport - popup.offsetWidth - 12)) - left}px`;
+}
+
 export default function QueryTokenPreview({
   scryfallQuery,
   sourceQuery,
@@ -417,7 +445,9 @@ export default function QueryTokenPreview({
           return (
             <span
               key={`${token.raw}-${index}`}
-              className="group relative z-0 inline-flex max-w-full hover:z-30 focus-within:z-30"
+              onMouseEnter={(e) => placePopup(e.currentTarget)}
+              onFocus={(e) => placePopup(e.currentTarget)}
+              className={`group relative inline-flex max-w-full hover:z-30 focus-within:z-30 ${isActive ? "z-30" : "z-0"}`}
             >
               <button
                 type="button"
@@ -436,12 +466,17 @@ export default function QueryTokenPreview({
                 )}
               </button>
               <div
+                // Safari does not focus a tapped button, so an open menu is placed here too.
+                ref={(popup) => {
+                  if (popup && isActive) placePopup(popup.parentElement!);
+                }}
                 role={isActive ? "dialog" : undefined}
                 aria-label={isActive ? `${token.raw}: ${token.title}` : undefined}
-                className={`absolute left-1/2 top-full z-40 mt-2 w-[min(18rem,calc(100vw-2rem))] -translate-x-1/2 rounded-xl border border-border bg-surface px-3 py-2.5 text-left text-xs text-foreground shadow-xl transition duration-200 sm:w-96 sm:px-4 sm:py-3 ${
+                className={`absolute left-0 top-full z-40 mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-border bg-surface px-3 py-2.5 text-left font-sans text-xs text-foreground shadow-xl sm:w-96 sm:px-4 sm:py-3 ${
                   isActive
-                    ? "opacity-100"
-                    : "pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    ? ""
+                    : // display:none, not opacity: an invisible popup would still widen the page on phones.
+                      "pointer-events-none hidden group-focus-within:block group-hover:block"
                 }`}
               >
                 <div className="text-sm font-semibold text-foreground">{token.title}</div>

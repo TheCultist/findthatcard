@@ -1,5 +1,5 @@
 /**
- * Pure decisions behind the results-page query bar: when the Search button next to the chip row is
+ * Pure decisions behind the results-page query bar: when the "Run query" button next to the chip row is
  * enabled, which natural-language query an edited Scryfall query descends from ("Refined from"),
  * what to stash when a new top-box search would overwrite chip edits ("Restore my edited query"),
  * and which query the URL should carry when paging or re-sorting. Kept out of the component so the
@@ -24,7 +24,7 @@ export function queryChanged(editableQuery: string, lastRunQuery: string): boole
   return editableQuery.trim() !== lastRunQuery.trim();
 }
 
-/** The Search button / Enter run only something new, or a retry after a failure. */
+/** The "Run query" button / Enter run only something new, or a retry after a failure. */
 export function canRunEdited(editableQuery: string, lastRun: LastRun): boolean {
   return Boolean(editableQuery.trim()) && (queryChanged(editableQuery, lastRun.query) || lastRun.failed);
 }

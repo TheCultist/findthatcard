@@ -49,9 +49,11 @@ export default function CookieBanner() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-border shadow-lg" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <section
+      aria-label="Analytics choice"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-50 animate-deal rounded-xl border border-border bg-surface p-4 shadow-2xl sm:inset-x-auto sm:left-4 sm:max-w-md"
+    >
+        <div className="flex flex-col gap-3">
           <div className="flex-1">
             <p className="text-sm text-muted">
               <span className="font-semibold text-foreground">No advertising or tracking cookies.</span>{" "}
@@ -68,22 +70,21 @@ export default function CookieBanner() {
               </a>
             </p>
           </div>
-          <div className="flex gap-3 sm:flex-shrink-0">
+          <div className="flex gap-2">
             <button
               onClick={handleReject}
-              className="rounded-lg border border-border bg-surface-muted px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/50 hover:bg-accent-muted"
+              className="min-h-[44px] flex-1 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Reject
             </button>
             <button
               onClick={handleAccept}
-              className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
+              className="min-h-[44px] flex-1 rounded-lg border border-border px-4 text-sm font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Accept
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </section>
   );
 }

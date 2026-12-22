@@ -21,11 +21,11 @@ const EXAMPLES = [
 ];
 
 const linkClass =
-  "rounded-lg border border-border bg-surface-muted px-4 py-2 text-sm text-foreground transition-colors duration-200 hover:border-accent/50 hover:bg-accent-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "inline-flex min-h-[44px] items-center rounded-lg border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 const WARNING_STYLES: Record<ExplainWarning["severity"], { label: string; className: string }> = {
-  error: { label: "Error", className: "text-red-600 dark:text-red-400" },
-  warning: { label: "Warning", className: "text-amber-700 dark:text-amber-400" },
+  error: { label: "Error", className: "text-red-700 dark:text-red-300" },
+  warning: { label: "Warning", className: "text-amber-800 dark:text-amber-300" },
 };
 
 /** Deep groups stop indenting so a phone keeps room for the text. */
@@ -68,14 +68,14 @@ export default function QueryExplainer({ initialQuery, maxLength }: QueryExplain
           className="mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-soft focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
         />
         <div className="mt-3">
-          <div className="text-xs uppercase tracking-wide text-muted">Try an example</div>
+          <div className="text-sm text-muted">Try an example</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {EXAMPLES.map((example) => (
               <button
                 key={example}
                 type="button"
                 onClick={() => setQuery(example)}
-                className="max-w-full truncate rounded border border-border bg-surface-muted px-2 py-1 font-mono text-xs text-muted transition-colors hover:border-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="max-w-full truncate min-h-[40px] rounded-lg border border-border px-3 font-mono text-xs text-muted transition-colors hover:border-accent hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {example}
               </button>
@@ -87,9 +87,9 @@ export default function QueryExplainer({ initialQuery, maxLength }: QueryExplain
       {trimmed && (
         <>
           {(summary || warnings.length > 0) && (
-            <section aria-label="Summary" className="rounded-xl border border-border bg-surface-muted px-4 py-3">
-              <h2 className="text-xs uppercase tracking-wide text-muted">In plain English</h2>
-              {summary && <p className="mt-2 text-foreground">{summary}</p>}
+            <section aria-label="Summary" className="rounded-xl bg-accent-muted px-5 py-4">
+              <h2 className="text-sm font-semibold text-accent">In plain English</h2>
+              {summary && <p className="mt-1 text-lg leading-snug text-foreground">{summary}</p>}
               <p aria-live="polite" className="mt-2 text-sm text-muted">
                 {problemCount.length > 0 && `${problemCount.join(" and ")} marked below.`}
               </p>
@@ -97,7 +97,7 @@ export default function QueryExplainer({ initialQuery, maxLength }: QueryExplain
           )}
 
           <section aria-label="Part by part">
-            <h2 className="text-xs uppercase tracking-wide text-muted">Part by part</h2>
+            <h2 className="font-display text-2xl font-bold uppercase tracking-wide text-foreground">Part by part</h2>
             <ol className="mt-1 divide-y divide-border">
               {parts.map((part, index) => (
                 <li
@@ -154,7 +154,10 @@ export default function QueryExplainer({ initialQuery, maxLength }: QueryExplain
           </section>
 
           <div className="flex flex-wrap gap-2">
-            <Link href={`/search?q=${encodeURIComponent(trimmed)}`} className={linkClass}>
+            <Link
+              href={`/search?q=${encodeURIComponent(trimmed)}`}
+              className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
               Search this query
             </Link>
             <a

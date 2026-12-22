@@ -5,13 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  ShieldCheckIcon,
-  PaintBrushIcon,
-  QueueListIcon,
-  ChevronDownIcon,
   XMarkIcon,
   ArrowUpIcon,
   ArrowDownIcon,
+  MagnifyingGlassIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import { SearchResponse, ErrorResponse } from "@/types/scryfall";
@@ -24,7 +21,10 @@ import { getColorSemanticSelectors } from "@/lib/query-tokens";
 import { applyPrefer, DEFAULT_PREFER, PREFER_OPTIONS, preferFromParams } from "@/lib/search-prefer";
 import { formatErrorMessage } from "@/lib/utils/errors";
 import CardDetailPanel from "@/app/components/CardDetailPanel";
-import ThemeToggle from "@/app/components/ThemeToggle";
+import HeroDemo from "@/app/components/HeroDemo";
+import HomeIntro from "@/app/components/HomeIntro";
+import SiteFooter from "@/app/components/SiteFooter";
+import SiteHeader from "@/app/components/SiteHeader";
 import BugReportButton from "@/app/components/BugReportButton";
 import { getQueryFromSlug } from "@/lib/search-slug";
 import { buildSearchUrl, parsePage, searchFromUrl } from "@/lib/search-url";
@@ -76,6 +76,41 @@ type SearchOptions = {
    */
   provenance?: Provenance;
 };
+
+const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+const secondaryButton = `inline-flex min-h-[44px] items-center justify-center rounded-lg border border-border bg-surface px-4 text-sm font-medium text-foreground transition-colors hover:border-accent hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[40px] ${focusRing}`;
+
+const primaryButton = `inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg bg-brand font-semibold text-on-brand transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-offset-2 focus-visible:ring-offset-background ${focusRing}`;
+
+const GRID_CLASS =
+  "grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5";
+
+/** One swipeable row on phones, wrapping from tablets up. The padding keeps focus rings from being cut. */
+const SCROLL_ROW_CLASS =
+  "-mx-4 overflow-x-auto px-4 py-1 scrollbar-hide sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0";
+
+/** A select with its label inside the same control. */
+function ToolbarSelect({
+  label,
+  className = "",
+  children,
+  ...select
+}: { label: string } & React.ComponentProps<"select">) {
+  return (
+    <label
+      className={`flex min-h-[44px] min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface pl-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:border-accent sm:min-h-[40px] ${className}`}
+    >
+      <span className="shrink-0 text-muted">{label}</span>
+      <select
+        {...select}
+        className="min-w-0 flex-1 cursor-pointer self-stretch truncate rounded-r-lg bg-surface pr-1 font-medium text-foreground focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
 
 function cavernHoldBanner(key: string) {
   return (
@@ -152,14 +187,13 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
   const [isEditingQuery, setIsEditingQuery] = useState(false);
   /**
    * The Scryfall query text of the last search that actually ran, and whether it failed. The
-   * Search button compares the edited text against it: same text and no failure means nothing to run.
+   * "Run query" button compares the edited text against it: same text and no failure means nothing to run.
    */
   const [lastRun, setLastRun] = useState<{ query: string; failed: boolean }>({
     query: initial?.result.scryfallQuery ?? "",
     failed: false,
   });
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [faqExpandedIndex, setFaqExpandedIndex] = useState<number | null>(null);
   const [sort, setSort] = useState<SearchSort | null>(sortRef.current);
   const [prefer, setPrefer] = useState(preferRef.current);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
@@ -326,6 +360,20 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     fetchSymbolData();
   }, []);
 
+  // "/" jumps to the search box from anywhere on the page, as on most search sites.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest("input, textarea, select, dialog")) return;
+      e.preventDefault();
+      const input = document.getElementById("search-query") as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   useEffect(() => {
     const urlQuery = getQueryFromUrl().trim();
     const urlPage = parsePage(searchParams.get("page"));
@@ -374,7 +422,7 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
 
   /** True while the edited query differs from the one whose results are on screen. */
   const queryChanged = provenanceQueryChanged(editableQuery, lastRun.query);
-  /** The Search button and Enter run only something new, or a retry after a failure. */
+  /** The "Run query" button and Enter run only something new, or a retry after a failure. */
   const canRunEditableQuery = !loading && canRunEdited(editableQuery, lastRun);
 
   const handleEditableQuerySearch = () => {
@@ -419,7 +467,7 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     });
   };
 
-  /** A variant picked from a chip's menu only edits the text; Search or Enter runs it. */
+  /** A variant picked from a chip's menu only edits the text; "Run query" or Enter runs it. */
   const handleChipVariantPick = (nextQuery: string) => {
     setEditableQuery(nextQuery);
   };
@@ -544,6 +592,7 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!query.trim()) return;
+    (document.activeElement as HTMLElement | null)?.blur();
     // A fresh AI translation is about to replace the chip row; keep the edits restorable.
     setRestorable(editStash(editableQuery, lastRun, provenance));
     setCurrentPage(1);
@@ -552,6 +601,8 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
   };
 
   const handleChipClick = (chipQuery: string) => {
+    // Closes the recent-searches list in the header, which is open while focus is inside it.
+    (document.activeElement as HTMLElement | null)?.blur();
     setRestorable(editStash(editableQuery, lastRun, provenance));
     setQuery(chipQuery);
     setCurrentPage(1);
@@ -626,331 +677,212 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     controls[target].scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
-  const focusRing =
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
+  // A URL that carries a search is a results page from the first render, so the home never flashes.
+  const isHome = !loading && !results && !editableQuery && !error && !getQueryFromUrl();
+  /** A new search is on its way and there is nothing to show yet. */
+  const awaitingResults = !isHome && !results && !error;
+  const totalPages = results ? Math.max(1, Math.ceil(results.total / results.per_page)) : 1;
+
+  const recentRow = recentSearches.length > 0 && (
+    <div
+      ref={recentRowRef}
+      onKeyDown={handleRecentKeyDown}
+      role="toolbar"
+      aria-orientation="horizontal"
+      aria-label="Recent searches"
+      className={`flex items-center gap-2 ${isHome ? SCROLL_ROW_CLASS : "flex-wrap"}`}
+    >
+      <span className="text-sm text-muted">Recent</span>
+      {recentSearches.map((recent) => (
+        <span
+          key={recent}
+          className="flex min-h-[44px] shrink-0 items-center rounded-lg border border-border bg-surface pl-3 text-sm transition-colors hover:border-accent sm:min-h-0"
+        >
+          <button
+            type="button"
+            onClick={() => handleChipClick(recent)}
+            disabled={loading}
+            title={recent}
+            className={`max-w-[14rem] cursor-pointer truncate rounded py-2 text-left text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-[18rem] sm:py-1.5 ${focusRing}`}
+          >
+            {recent}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => forgetSearch(recent, e.currentTarget)}
+            disabled={loading}
+            aria-label={`Remove "${recent}" from recent searches`}
+            title="Remove"
+            className={`flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-soft transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0 ${focusRing}`}
+          >
+            <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </span>
+      ))}
+      <button
+        type="button"
+        onClick={clearRecentSearches}
+        disabled={loading}
+        className={`min-h-[44px] shrink-0 cursor-pointer rounded px-2 text-sm text-muted underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:py-1.5 ${focusRing}`}
+      >
+        Clear all
+      </button>
+    </div>
+  );
+
+  /** One search box: large in the home hero, compact in the header once there are results. */
+  const searchForm = (
+    <form
+      onSubmit={handleSubmit}
+      role="search"
+      className={`flex items-center rounded-xl border border-border bg-surface transition-shadow focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40 ${
+        isHome ? "p-1.5 shadow-lg shadow-black/5" : "p-1"
+      }`}
+    >
+      <MagnifyingGlassIcon className="ml-2.5 h-5 w-5 shrink-0 text-muted-soft" aria-hidden="true" />
+      <label htmlFor="search-query" className="sr-only">
+        Search Magic: The Gathering cards
+      </label>
+      <input
+        id="search-query"
+        type="text"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+        placeholder="Describe a card…"
+        // 16px at least: iOS zooms the page in on smaller inputs.
+        className={`min-w-0 flex-1 bg-transparent px-2.5 text-base text-foreground placeholder:text-muted-soft focus:outline-none ${
+          isHome ? "min-h-[48px] sm:text-lg" : "min-h-[44px] sm:min-h-[36px]"
+        }`}
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      <kbd
+        aria-hidden="true"
+        title="Press / to search"
+        className="mr-2 hidden rounded border border-border px-1.5 font-mono text-xs text-muted-soft lg:block"
+      >
+        /
+      </kbd>
+      <button
+        type="submit"
+        disabled={loading}
+        aria-busy={loading}
+        className={`${primaryButton} ${isHome ? "min-h-[48px] px-5 sm:px-7" : "px-4 sm:min-h-[36px]"}`}
+      >
+        {loading ? "Searching…" : "Search"}
+      </button>
+    </form>
+  );
 
   return (
-    <main className="min-h-screen bg-background px-3 py-6 sm:px-6 sm:py-10 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-4 flex justify-end">
-          <ThemeToggle />
-        </div>
-
-        <section className="relative overflow-hidden rounded-2xl border border-border bg-surface px-4 py-6 shadow-[0_1px_0_0_hsl(var(--border)),0_20px_50px_-20px_rgba(0,0,0,0.08)] sm:rounded-3xl sm:px-10 sm:py-14 dark:shadow-[0_1px_0_0_hsl(var(--border)),0_20px_50px_-25px_rgba(0,0,0,0.5)]">
-          <div className="relative animate-fade-up">
-            <div className="text-center">
-              <Link
-                href="/"
-                className="inline-flex justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
-              >
-                <h1 className="font-display mb-2 text-3xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                  Find That Card
-                </h1>
-              </Link>
-              <p className="mx-auto max-w-2xl text-base font-medium text-muted sm:text-xl">
-                Search Magic: The Gathering cards using natural language.
-              </p>
-              <p className="mt-3 text-xs text-muted-soft">
-                Work in progress &amp; constantly evolving — if a search doesn&apos;t give you what you want, let us know via the{" "}
-                <span className="font-medium text-muted">bug button</span> in the bottom right.
-              </p>
+    <main className="min-h-screen bg-background">
+      {isHome ? (
+        <SiteHeader />
+      ) : (
+        <SiteHeader
+          busy={loading}
+          search={
+            // tabIndex: Safari does not focus a clicked button, so the list itself keeps focus inside.
+            <div tabIndex={-1} className="group/search relative outline-none">
+              {searchForm}
+              {recentRow && (
+                <div className="absolute inset-x-0 top-full z-10 mt-2 hidden max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-background p-3 shadow-2xl group-focus-within/search:block">
+                  {recentRow}
+                </div>
+              )}
             </div>
+          }
+        />
+      )}
 
-            <form onSubmit={handleSubmit} className="mt-5 sm:mt-8">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                <label htmlFor="search-query" className="sr-only">
-                  Search Magic: The Gathering cards
-                </label>
-                <input
-                  id="search-query"
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Try "white creatures" or "dragons in the art"'
-                  className="min-h-[44px] flex-1 rounded-xl border border-border bg-surface-muted px-4 py-3.5 text-base text-foreground placeholder-muted transition-colors duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 focus:ring-offset-2 focus:ring-offset-background sm:py-3"
-                  disabled={loading}
-                  enterKeyHint="search"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  aria-describedby={loading ? "search-loading" : undefined}
-                />
-                <button
-                  type="submit"
-                  disabled={loading}
-                  id={loading ? "search-loading" : undefined}
-                  aria-busy={loading}
-                  className="min-h-[44px] cursor-pointer rounded-xl bg-accent px-7 py-3.5 font-semibold text-white shadow-lg shadow-accent/20 transition-colors duration-200 hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 sm:py-3"
-                >
-                  {loading ? "Searching..." : "Search"}
-                </button>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {isHome && (
+          <>
+            <div className="grid grid-cols-1 items-center gap-x-16 gap-y-12 pb-14 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:pb-20 lg:pt-16">
+              <div>
+                <h1 className="font-display text-[clamp(2.6rem,11vw,4.5rem)] font-bold uppercase leading-[1.05] tracking-tight text-foreground">
+                  Describe the card.{" "}
+                  <span className="block text-accent">Learn the syntax.</span>
+                </h1>
+                <p className="mt-5 max-w-xl text-lg text-muted">
+                  Search Magic: The Gathering cards in plain English. Find That Card writes the Scryfall query for you and
+                  explains every part of it.
+                </p>
+                <div className="mt-8">{searchForm}</div>
+                {/* Filled in after mount; the reserved height keeps the page from jumping. */}
+                <div className={`mt-3 flex min-h-[3.25rem] content-start gap-2 sm:min-h-[5rem] ${SCROLL_ROW_CLASS}`}>
+                  {exampleQueries.slice(0, 3).map((example, index) => (
+                    <button
+                      key={`${example}-${index}`}
+                      type="button"
+                      onClick={() => handleChipClick(example)}
+                      className={`min-h-[44px] shrink-0 cursor-pointer rounded-lg border border-border px-3 text-left text-sm text-muted transition-colors hover:border-accent hover:bg-surface hover:text-foreground sm:min-h-[36px] ${focusRing}`}
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
+                {recentRow && <div className="mt-2">{recentRow}</div>}
               </div>
-            </form>
+              <HeroDemo onRun={handleChipClick} />
+            </div>
+            <HomeIntro onRun={handleChipClick} />
+          </>
+        )}
 
-            {!loading && restorable && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm">
+        {awaitingResults && (
+          <div className="pt-5">
+            <div role="status" className="max-w-3xl">
+              <p className="font-display text-2xl font-bold uppercase tracking-wide text-foreground">
+                Writing your query…
+              </p>
+              {proTip && (
+                <p className="mt-2 min-h-[3rem] text-sm text-muted">
+                  <span className="font-semibold text-accent">Tip: </span>
+                  {proTip}
+                </p>
+              )}
+            </div>
+            <div aria-hidden="true" className={`mt-8 ${GRID_CLASS}`}>
+              {Array.from({ length: 10 }, (_, i) => (
+                <div key={i} className="animate-pulse" style={{ animationDelay: `${i * 80}ms` }}>
+                  <div className="aspect-[488/680] rounded-[4.75%/3.5%] bg-surface-muted" />
+                  <div className="mt-3 h-4 w-3/4 rounded bg-surface-muted" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!isHome && !awaitingResults && (
+          <div id="query-display" className="relative z-40 scroll-mt-20 pt-5">
+            {restorable && !loading && (
+              <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                 <span className="text-muted">This search replaced your edited query.</span>
                 <button
                   type="button"
                   onClick={handleRestoreEditedQuery}
-                  className="font-medium text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                  className={`rounded font-medium text-accent underline underline-offset-2 hover:text-accent-hover ${focusRing}`}
                 >
                   Restore my edited query
                 </button>
               </div>
             )}
-            {!loading && !restorable && results && provenance.refinedFrom && (
-              <p className="mt-3 text-sm text-muted">
-                Refined from: <span className="italic">“{provenance.refinedFrom}”</span> — the query below is what
-                actually ran.
+            {!restorable && results && provenance.refinedFrom && (
+              <p className="mb-3 text-sm text-muted">
+                Refined from: <span className="italic">“{provenance.refinedFrom}”</span> — the query below is what actually
+                ran.
               </p>
             )}
 
-            {exampleQueries.length > 0 && (
-              <div className="mt-4 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:mt-6 sm:flex-wrap sm:justify-center sm:px-0">
-                {exampleQueries.map((example, index) => (
-                  <button
-                    key={`${example}-${index}`}
-                    onClick={() => handleChipClick(example)}
-                    disabled={loading}
-                    className="min-h-[44px] min-w-[44px] flex-shrink-0 cursor-pointer rounded-full border border-border-muted bg-surface-muted px-4 py-2.5 text-sm font-medium text-muted transition-colors duration-200 hover:border-accent/50 hover:bg-accent-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent/30 focus:ring-offset-2 focus:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:min-w-0 sm:py-1.5 sm:text-base"
-                  >
-                    {example}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {recentSearches.length > 0 && (
-              <div
-                ref={recentRowRef}
-                onKeyDown={handleRecentKeyDown}
-                role="toolbar"
-                aria-orientation="horizontal"
-                aria-label="Recent searches"
-                className="mt-3 -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:mt-4 sm:flex-wrap sm:justify-center sm:px-0"
-              >
-                <span className="flex-shrink-0 text-xs font-medium uppercase tracking-wide text-muted-soft">
-                  Recent
-                </span>
-                {recentSearches.map((recent) => (
-                  <span
-                    key={recent}
-                    className="flex min-h-[44px] flex-shrink-0 items-center rounded-full border border-dashed border-border-muted bg-surface-muted pl-3 pr-0.5 text-sm sm:min-h-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleChipClick(recent)}
-                      disabled={loading}
-                      title={recent}
-                      className={`max-w-[14rem] cursor-pointer truncate rounded-full py-2 text-left font-medium text-muted transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-[18rem] sm:py-1 ${focusRing}`}
-                    >
-                      {recent}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => forgetSearch(recent, e.currentTarget)}
-                      disabled={loading}
-                      aria-label={`Remove "${recent}" from recent searches`}
-                      title="Remove"
-                      className={`ml-1 flex min-h-[44px] min-w-[44px] flex-shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-soft transition-colors hover:bg-accent-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:min-h-0 sm:w-8 sm:min-w-0 ${focusRing}`}
-                    >
-                      <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </span>
-                ))}
-                <button
-                  type="button"
-                  onClick={clearRecentSearches}
-                  disabled={loading}
-                  className={`min-h-[44px] min-w-[44px] flex-shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium text-muted-soft underline-offset-2 transition-colors hover:text-foreground hover:underline disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:min-w-0 sm:py-1.5 ${focusRing}`}
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Static intro content - hidden during search */}
-        {!loading && !results && !editableQuery && (
-          <section
-            className="mb-8 mt-6 text-base text-muted sm:mb-10 sm:mt-10"
-            aria-labelledby="intro-heading"
-          >
-            <div className="mx-auto max-w-4xl">
-              <p
-                id="intro-heading"
-                className="text-center text-base font-medium text-foreground sm:text-lg"
-              >
-                No Scryfall syntax to memorize. Just describe what you want — the tool figures out
-                the query.
-              </p>
-
-              {/* Feature cards — clickable example searches */}
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                {[
-                  {
-                    icon: <ShieldCheckIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />,
-                    label: "Card intent",
-                    description: "Removal, ramp, tutors, tokens, or any role you can describe.",
-                    example: "Dimir removal spells",
-                  },
-                  {
-                    icon: <PaintBrushIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />,
-                    label: "Art and flavor",
-                    description: "Dragons, angels, swords, landscapes, or other artwork subjects.",
-                    example: "cards with dragon artwork",
-                  },
-                  {
-                    icon: <QueueListIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />,
-                    label: "Formats and rules",
-                    description: "Commander, Modern, Pauper, plus colors, keywords, and mechanics.",
-                    example: "Commander legal ramp under 3 mana",
-                  },
-                ].map(({ icon, label, description, example }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => handleChipClick(example)}
-                    className="group cursor-pointer rounded-xl border border-border bg-surface-muted px-4 py-4 text-left transition hover:border-accent/50 hover:bg-accent-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:rounded-2xl sm:px-6 sm:py-6"
-                  >
-                    <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent sm:mb-4 sm:h-12 sm:w-12">
-                      {icon}
-                    </div>
-                    <p className="text-center text-xs font-semibold uppercase tracking-wide text-muted sm:text-sm">
-                      {label}
-                    </p>
-                    <p className="mt-1.5 text-center text-sm leading-relaxed text-foreground sm:mt-2 sm:text-base">
-                      {description}
-                    </p>
-                    <p className="mt-2 text-center text-xs text-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-                      Try: {example} →
-                    </p>
-                  </button>
-                ))}
-              </div>
-
-              {/* How it works — standalone FAQ section */}
-              <section className="mt-8 sm:mt-10" aria-labelledby="faq-heading">
-                <h2
-                  id="faq-heading"
-                  className="mb-4 text-center text-xs font-semibold uppercase tracking-[0.15em] text-muted sm:mb-5 sm:text-sm"
-                >
-                  How it works
-                </h2>
-                <dl className="divide-y divide-border/50 rounded-2xl border border-border bg-surface-muted text-sm sm:text-base">
-                  {(
-                    [
-                      {
-                        q: "How do I find a Magic card I can't remember?",
-                        a: "Describe what you remember in plain English — a color, mechanic, artwork detail, or how it played. For example: \"blue instant that counters spells for 2 mana\", \"black creature with deathtouch and lifelink\", or \"art with a lighthouse\". The tool converts your description into a Scryfall query automatically.",
-                      },
-                      {
-                        q: "Can I search Commander, Modern, or Pauper cards?",
-                        a: "Yes. Include the format in your query and results are filtered by legality. For example: \"Commander legal ramp spells under 3 mana\", \"Modern removal instant\", or \"Pauper blue fliers\". Supported formats include Commander, Modern, Pauper, Standard, Pioneer, Legacy, Vintage, and more.",
-                      },
-                      {
-                        q: "Does it support Scryfall Tagger art and function tags?",
-                        a: (
-                          <>
-                            Yes — both in natural language and directly. Use{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">art:</code>{" "}
-                            for artwork subjects (e.g.{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">art:dragon</code>,{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">art:lighthouse</code>) and{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">function:</code>{" "}
-                            for card roles (e.g.{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">function:removal</code>,{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">function:card-advantage</code>
-                            {'). You can also just describe the art or role in plain language — '}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">cards with dragon artwork</code>
-                            {" or "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">removal spells</code>
-                            {" both work."}
-                          </>
-                        ),
-                      },
-                      {
-                        q: "Can I type Scryfall syntax directly?",
-                        a: (
-                          <>
-                            Yes. If your query looks like Scryfall syntax — e.g.{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">t:creature c:r cmc&lt;=3</code>{" "}
-                            or{" "}
-                            <code className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">
-                              name:&quot;Sol Ring&quot; game:paper
-                            </code>{" "}
-                            — it is passed directly to Scryfall without any conversion. You can also edit the generated query after a natural language search.
-                          </>
-                        ),
-                      },
-                      {
-                        q: "How do I search by color or color identity?",
-                        a: "Use color names, guild names, or shard/wedge names directly. For example: \"Dimir creatures\", \"Gruul aggro\", \"white and green ramp\", or \"Temur spells\". You can also specify \"exactly Rakdos\" vs \"including black and red\" if you need strict or inclusive color filtering.",
-                      },
-                    ] as { q: string; a: string | React.ReactNode }[]
-                  ).map((item, index) => {
-                    const isExpanded = faqExpandedIndex === index;
-                    return (
-                      <div key={index}>
-                        <dt>
-                          <button
-                            type="button"
-                            onClick={() => setFaqExpandedIndex(isExpanded ? null : index)}
-                            aria-expanded={isExpanded}
-                            aria-controls={`faq-answer-${index}`}
-                            id={`faq-question-${index}`}
-                            className={`flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
-                              isExpanded
-                                ? "text-accent"
-                                : "text-foreground hover:bg-accent-muted/20 hover:text-accent"
-                            }`}
-                          >
-                            <span className="font-medium leading-snug">{item.q}</span>
-                            <ChevronDownIcon
-                              className={`h-4 w-4 flex-shrink-0 transition-transform duration-200 ${
-                                isExpanded ? "rotate-180 text-accent" : "text-muted"
-                              }`}
-                              aria-hidden="true"
-                            />
-                          </button>
-                        </dt>
-                        <dd
-                          id={`faq-answer-${index}`}
-                          role="region"
-                          aria-labelledby={`faq-question-${index}`}
-                          className="grid motion-safe:transition-[grid-template-rows] motion-safe:duration-200 motion-safe:ease-out"
-                          style={{ gridTemplateRows: isExpanded ? "1fr" : "0fr" }}
-                        >
-                          <div className="overflow-hidden">
-                            <div className="border-t border-border/50 px-5 py-4 leading-relaxed text-muted-soft">
-                              {item.a}
-                            </div>
-                          </div>
-                        </dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-              </section>
-
-              <p className="mt-5 text-center text-sm text-muted-soft">
-                Results are powered by Scryfall and updated in real time. A project by{" "}
-                <Link href="/about" className="text-accent hover:underline">
-                  Cardboard Cultist
-                </Link>
-                .
-              </p>
-            </div>
-          </section>
-        )}
-
-        {(editableQuery || provenance.sourceQuery || results) && !loading && (
-          <div id="query-display" className="relative z-50 mb-6">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 sm:px-4 sm:py-2.5">
-                <span className="whitespace-nowrap text-sm text-muted">Query:</span>
+            <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
+              {/* z-10: chip popups open over the buttons that follow. */}
+              <div className="relative z-10 flex min-w-0 flex-1 items-start gap-2 rounded-xl border border-border bg-surface p-2 focus-within:border-accent">
                 <div className="relative min-w-0 flex-1">
                   <textarea
                     ref={editableInputRef}
@@ -969,7 +901,8 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
                     }}
                     onFocus={handleEditableQueryFocus}
                     onBlur={handleEditableQueryBlur}
-                    className={`w-full resize-none overflow-hidden bg-transparent font-mono text-sm leading-relaxed text-accent focus:outline-none sm:text-base ${
+                    aria-label="Scryfall query"
+                    className={`w-full resize-none overflow-hidden bg-transparent px-1 font-mono text-base leading-relaxed text-foreground focus:outline-none ${
                       isEditingQuery
                         ? "relative z-10 opacity-100"
                         : "pointer-events-none absolute inset-0 h-full opacity-0"
@@ -978,15 +911,12 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
                     placeholder="Edit Scryfall query..."
                   />
                   {!isEditingQuery && (
-                    <div className="text-accent">
-                      <QueryTokenPreview
-                        scryfallQuery={editableQuery}
-                        sourceQuery={provenance.sourceQuery || query}
-                        variant="inline"
-                        className="gap-1.5"
-                        onQueryChange={handleChipVariantPick}
-                      />
-                    </div>
+                    <QueryTokenPreview
+                      scryfallQuery={editableQuery}
+                      sourceQuery={provenance.sourceQuery || query}
+                      variant="inline"
+                      onQueryChange={handleChipVariantPick}
+                    />
                   )}
                 </div>
                 {!isEditingQuery && (
@@ -996,14 +926,15 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
                     disabled={loading}
                     aria-label="Edit the query as text"
                     title="Edit the query as text"
-                    className="shrink-0 rounded-md p-1 text-muted transition-colors hover:bg-accent-muted/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`-m-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
                   >
-                    <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                    <PencilSquareIcon className="h-5 w-5" aria-hidden="true" />
                   </button>
                 )}
               </div>
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={handleEditableQuerySearch}
                   disabled={!canRunEditableQuery}
                   title={
@@ -1013,66 +944,106 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
                         ? "These results already match this query"
                         : "Enter a query first"
                   }
-                  className="flex-1 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:py-2 sm:text-base"
+                  className={`flex-1 whitespace-nowrap px-4 text-sm lg:flex-none ${primaryButton}`}
                 >
-                  Search
+                  Run query
                 </button>
+                <Link
+                  href={`/explain?q=${encodeURIComponent(editableQuery)}`}
+                  className={`flex-1 !min-h-[44px] ${secondaryButton}`}
+                >
+                  Explain
+                </Link>
                 <a
                   href={`https://scryfall.com/search?q=${encodeURIComponent(applyPrefer(editableQuery, prefer))}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex flex-1 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-muted px-4 py-2.5 text-center text-sm text-foreground transition-colors duration-200 hover:border-accent/50 hover:bg-accent-muted/30 sm:flex-none sm:py-2 sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className={`flex-1 !min-h-[44px] whitespace-nowrap ${secondaryButton}`}
                 >
-                  <span className="sm:hidden">Scryfall</span>
-                  <span className="hidden sm:inline">View on Scryfall</span>
+                  <span className="hidden sm:inline">Open on&nbsp;</span>Scryfall
                 </a>
-                <Link
-                  href={`/explain?q=${encodeURIComponent(editableQuery)}`}
-                  className="flex flex-1 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface-muted px-4 py-2.5 text-center text-sm text-foreground transition-colors duration-200 hover:border-accent/50 hover:bg-accent-muted/30 sm:flex-none sm:py-2 sm:text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                >
-                  Explain
-                </Link>
               </div>
             </div>
             {queryChanged && results && !loading && (
-              <p role="status" className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                The results below are from the previous query. Press Search or Enter to run this one.
+              <p role="status" className="mt-2 text-sm text-accent">
+                The results below are from the previous query. Press Run query or Enter to run this one.
               </p>
             )}
-            {getColorSemanticSelectors(editableQuery).map((selector) => (
-              <div
-                key={selector.field}
-                className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted"
-              >
-                <span className="text-muted-soft">
-                  {selector.field === "id" ? "Color identity:" : "Colors:"}
-                </span>
-                {selector.options.map((option) => (
-                  <button
-                    key={option.clause}
-                    disabled={option.current}
-                    onClick={() => handleChipVariantPick(option.query)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 text-sm font-medium transition-colors ${
-                      option.current
-                        ? "cursor-default border-accent bg-accent-muted text-accent"
-                        : "border-border bg-surface-muted text-foreground hover:border-accent/50 hover:bg-accent-muted"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-5 rounded-xl border border-red-700/40 bg-red-600/10 p-4 text-red-800 dark:border-red-400/40 dark:text-red-300"
+          >
+            <p className="font-semibold">The search didn&apos;t go through</p>
+            <p>{error}</p>
+          </div>
+        )}
+
+        {!isHome && !awaitingResults && (
+          <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            {results && (
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-bold uppercase tracking-wide text-foreground sm:text-3xl">
+                  {results.total.toLocaleString("en")} card{results.total !== 1 ? "s" : ""}
+                  <span className="sr-only"> for {provenance.sourceQuery}</span>
+                </h1>
+                <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                  {results.total > 0 && (
+                    <span>
+                      Page {results.page} of {totalPages}, {results.cards.length} shown
+                      {results.excluded > 0 && `, ${results.excluded} digital-only hidden`}
+                    </span>
+                  )}
+                  <BugReportButton userQuery={provenance.sourceQuery} scryfallQuery={editableQuery} />
+                </div>
               </div>
-            ))}
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <label htmlFor="prefer-select" className="text-muted-soft">
-                Printings:
-              </label>
-              <select
+            )}
+            <div className={`flex gap-2 ${SCROLL_ROW_CLASS}`}>
+              {results && results.total > 0 && (
+                <div className="flex shrink-0 gap-2">
+                  <ToolbarSelect
+                    label="Sort"
+                    id="sort-select"
+                    value={sort?.by ?? "name"}
+                    disabled={loading}
+                    onChange={(e) => handleSortChange(e.target.value as SortKey, sort?.dir ?? "asc")}
+                  >
+                    {SORT_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {SORT_LABELS[key]}
+                      </option>
+                    ))}
+                  </ToolbarSelect>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleSortChange(sort?.by ?? "name", sort?.dir === "desc" ? "asc" : "desc")}
+                    aria-label={
+                      sort?.dir === "desc"
+                        ? "Descending order (switch to ascending)"
+                        : "Ascending order (switch to descending)"
+                    }
+                    title={sort?.dir === "desc" ? "Descending" : "Ascending"}
+                    className={`w-11 shrink-0 !px-0 sm:w-10 ${secondaryButton}`}
+                  >
+                    {sort?.dir === "desc" ? (
+                      <ArrowDownIcon className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <ArrowUpIcon className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              )}
+              <ToolbarSelect
+                label="Printings"
                 id="prefer-select"
+                className="max-w-[17rem] shrink-0"
                 value={prefer}
                 disabled={loading}
                 onChange={(e) => handlePreferChange(e.target.value)}
-                className="rounded-lg border border-border bg-surface-muted px-3 py-1 text-sm font-medium text-foreground transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {[...new Set(PREFER_OPTIONS.map((o) => o.group))].map((group) => (
                   <optgroup key={group} label={group}>
@@ -1083,251 +1054,154 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
                     ))}
                   </optgroup>
                 ))}
-              </select>
+              </ToolbarSelect>
+              {getColorSemanticSelectors(editableQuery).map((selector) => (
+                <ToolbarSelect
+                  key={selector.field}
+                  label={selector.field === "id" ? "Identity" : "Colors"}
+                  className="max-w-[16rem] shrink-0"
+                  disabled={loading}
+                  value={selector.options.find((option) => option.current)?.clause ?? ""}
+                  onChange={(e) => {
+                    const picked = selector.options.find((option) => option.clause === e.target.value);
+                    if (picked) handleChipVariantPick(picked.query);
+                  }}
+                >
+                  {!selector.options.some((option) => option.current) && (
+                    <option value="" disabled>
+                      Choose…
+                    </option>
+                  )}
+                  {selector.options.map((option) => (
+                    <option key={option.clause} value={option.clause}>
+                      {option.label}
+                    </option>
+                  ))}
+                </ToolbarSelect>
+              ))}
             </div>
-          </div>
-        )}
-
-        {error && (
-          <div className="mb-6 rounded-lg border border-red-300 bg-red-50/30 p-4 text-red-600 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
-            <p className="font-medium">Error</p>
-            <p className="text-base">{error}</p>
-          </div>
-        )}
-
-        {loading && (
-          <div className="flex flex-col items-center justify-center gap-4 py-12 text-center">
-            <div className="h-10 w-10 animate-spin rounded-full border-4 border-accent-muted border-t-accent" />
-            {proTip && (
-              <div className="w-full max-w-2xl rounded-2xl border border-border bg-surface-muted px-5 py-4 text-sm">
-                <span className="text-xs font-semibold uppercase tracking-wider text-accent">
-                  Pro tip
-                </span>
-                <p className="mt-2 text-base text-foreground">{proTip}</p>
-              </div>
-            )}
           </div>
         )}
 
         {results && (
-          <div id="results-section" className="mb-10">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface-muted px-3 py-2.5 text-sm text-foreground sm:mb-5 sm:gap-3 sm:px-4 sm:py-3 sm:text-base">
-              <div>
-                Found {results.total.toLocaleString()} card{results.total !== 1 ? "s" : ""}
-                {results.total > 0 && (
-                  <span className="ml-1 text-muted-soft sm:ml-2">
-                    (p.{results.page}, {results.cards.length} shown
-                    {results.excluded > 0 && `, ${results.excluded} digital-only hidden`})
-                  </span>
-                )}
-              </div>
-              {results.total > 0 && (
-                <div className="flex items-center gap-2 text-sm">
-                  <label htmlFor="sort-select" className="text-muted-soft">
-                    Sort by
-                  </label>
-                  <select
-                    id="sort-select"
-                    value={sort?.by ?? "name"}
-                    disabled={loading}
-                    onChange={(e) => handleSortChange(e.target.value as SortKey, sort?.dir ?? "asc")}
-                    className="rounded-lg border border-border bg-surface px-3 py-1 text-sm font-medium text-foreground transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {SORT_KEYS.map((key) => (
-                      <option key={key} value={key}>
-                        {SORT_LABELS[key]}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => handleSortChange(sort?.by ?? "name", sort?.dir === "desc" ? "asc" : "desc")}
-                    aria-label={sort?.dir === "desc" ? "Descending order (switch to ascending)" : "Ascending order (switch to descending)"}
-                    title={sort?.dir === "desc" ? "Descending" : "Ascending"}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-foreground transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {sort?.dir === "desc" ? (
-                      <ArrowDownIcon className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <ArrowUpIcon className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
+          <div id="results-section" className="mt-6">
             {results.incomplete && (
               <div
                 role="status"
-                className="mb-4 rounded-2xl border border-amber-300 bg-amber-50/30 px-3 py-2.5 text-sm text-amber-700 sm:mb-5 sm:px-4 sm:py-3 sm:text-base dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400"
+                className="mb-6 rounded-xl border border-brand/60 bg-accent-muted px-4 py-3 text-sm text-foreground"
               >
-                Scryfall stopped answering partway, so this page may be missing cards or show digital
-                printings. Try again in a minute.
+                Scryfall stopped answering partway, so this page may be missing cards or show digital printings. Try again
+                in a minute.
               </div>
             )}
 
             {results.cards.length === 0 ? (
-              <div className="rounded-2xl border border-border bg-surface-muted p-10 text-center text-foreground">
-                {results.excluded > 0
-                  ? "The cards here only exist digitally, so they're hidden."
-                  : "No cards found. Try a different search query."}
+              <div className="rounded-xl border border-dashed border-border px-6 py-16 text-center">
+                <p className="text-lg font-medium text-foreground">
+                  {results.excluded > 0 ? "The cards here only exist digitally, so they're hidden." : "No cards match this query."}
+                </p>
+                {results.excluded === 0 && (
+                  <p className="mt-1 text-muted">
+                    Remove one of the terms above and run it again, or describe the card another way.
+                  </p>
+                )}
               </div>
             ) : (
-                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
-                  {(() => {
-                    const items: React.ReactNode[] = [];
-                    const cardCount = results.cards.length;
-
-                    results.cards.forEach((card, index) => {
-                      items.push(
-                        <CardCard
-                          key={card.id}
-                          card={card}
-                          onCardClick={() => setSelectedIndex(index)}
-                        />
-                      );
-
-                      // Insert CavernHold ad banner after 20th card if we have 30+ results
-                      if (cardCount >= 30 && index === 19) {
-                        items.push(cavernHoldBanner("ad-20"));
-                      }
-
-                      // Insert CavernHold ad banner after 40th card if we have 50+ results
-                      if (cardCount >= 50 && index === 39) {
-                        items.push(cavernHoldBanner("ad-40"));
-                      }
-                    });
-
-                    return items;
-                  })()}
-                </div>
+              <div
+                aria-busy={loading}
+                className={`${GRID_CLASS} transition-opacity duration-200 ${loading ? "pointer-events-none opacity-40" : ""}`}
+              >
+                {results.cards.flatMap((card, index) => {
+                  const tile = (
+                    <CardCard key={card.id} card={card} index={index} onCardClick={() => setSelectedIndex(index)} />
+                  );
+                  // CavernHold ad after the 20th card with 30+ results, and after the 40th with 50+.
+                  const adAfter =
+                    (index === 19 && results.cards.length >= 30) || (index === 39 && results.cards.length >= 50);
+                  return adAfter ? [tile, cavernHoldBanner(`ad-${index + 1}`)] : [tile];
+                })}
+              </div>
             )}
 
-                {(results.has_more || results.page > 1) && (
-                    <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:mt-8 sm:gap-4">
-                    <div className="flex w-full items-center justify-center gap-3 rounded-2xl border border-border bg-surface-muted px-3 py-3 text-base text-foreground sm:w-auto sm:gap-4 sm:px-4">
+            {(results.has_more || results.page > 1) && (
+              <nav
+                aria-label="Results pages"
+                className="mt-12 flex flex-wrap items-center justify-center gap-x-2 gap-y-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(previousPage)}
+                  disabled={loading || previousPage < 1}
+                  className={secondaryButton}
+                >
+                  Previous
+                </button>
+                <span className="px-2 text-sm tabular-nums text-muted sm:hidden">
+                  {results.page} / {totalPages}
+                </span>
+                <div className="hidden items-center gap-1 sm:flex">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1)
+                    .slice(Math.max(0, results.page - 4), results.page + 3)
+                    .map((page) => (
                       <button
-                        onClick={() => handlePageChange(previousPage)}
-                        disabled={loading || previousPage < 1}
-                        className="min-h-[44px] rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/50 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-4 sm:text-base"
+                        key={page}
+                        type="button"
+                        onClick={() => handlePageChange(page)}
+                        disabled={loading || page === results.page}
+                        aria-label={`Page ${page}`}
+                        aria-current={page === results.page ? "page" : undefined}
+                        className={`min-h-[40px] min-w-[40px] rounded-lg px-2 text-sm font-medium tabular-nums transition-colors ${focusRing} ${
+                          page === results.page
+                            ? "bg-brand text-on-brand"
+                            : "text-foreground hover:bg-surface-muted disabled:opacity-50"
+                        }`}
                       >
-                        Previous
+                        {page}
                       </button>
-                      <span className="text-sm text-muted sm:text-base">
-                        {results.page} / {Math.ceil(results.total / results.per_page)}
-                      </span>
-                      <div className="hidden flex-wrap items-center gap-2 sm:flex">
-                        {(() => {
-                          const totalPages = Math.max(
-                            1,
-                            Math.ceil(results.total / results.per_page)
-                          );
-                          const startPage = Math.max(1, results.page - 3);
-                          const endPage = Math.min(totalPages, results.page + 3);
-                          const pages = [];
-
-                          for (let page = startPage; page <= endPage; page += 1) {
-                            pages.push(page);
-                          }
-
-                          return pages.map((page) => (
-                            <button
-                              key={`page-${page}`}
-                              onClick={() => handlePageChange(page)}
-                              disabled={loading || page === results.page}
-                              className={
-                                page === results.page
-                                  ? "rounded-lg border border-accent bg-accent-muted px-3 py-2 text-base font-semibold text-accent"
-                                  : "rounded-lg border border-border bg-surface-muted px-3 py-2 text-base text-foreground transition-colors hover:border-accent/50 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50"
-                              }
-                            >
-                              {page}
-                            </button>
-                          ));
-                        })()}
-                      </div>
-                      <button
-                        onClick={() => handlePageChange(results.page + 1)}
-                        disabled={loading || !results.has_more}
-                        className="min-h-[44px] rounded-lg border border-border bg-surface px-3 py-2 text-sm font-medium text-foreground transition-colors hover:border-accent/50 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-4 sm:text-base"
-                      >
-                        Next
-                      </button>
-                    </div>
-                    {Math.ceil(results.total / results.per_page) >= 5 && (
-                      <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface-muted px-3 py-2.5 text-sm text-foreground sm:px-4 sm:py-3 sm:text-base">
-                        <label htmlFor="page-jump" className="text-xs text-muted sm:text-sm">
-                          Jump to
-                        </label>
-                        <input
-                          id="page-jump"
-                          type="number"
-                          min={1}
-                          max={Math.ceil(results.total / results.per_page)}
-                          value={pageInput}
-                          onChange={(e) => setPageInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleJumpToPage();
-                            }
-                          }}
-                          className="w-16 rounded-lg border border-border bg-surface px-2 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 sm:w-20 sm:px-3 sm:text-base"
-                          disabled={loading}
-                          inputMode="numeric"
-                        />
-                        <button
-                          onClick={handleJumpToPage}
-                          disabled={loading}
-                          className="min-h-[44px] rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground transition-colors hover:border-accent/50 hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:text-base"
-                        >
-                          Go
-                        </button>
-                      </div>
-                    )}
+                    ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(results.page + 1)}
+                  disabled={loading || !results.has_more}
+                  className={secondaryButton}
+                >
+                  Next
+                </button>
+                {totalPages >= 5 && (
+                  <div className="flex items-center gap-2 text-sm sm:ml-4">
+                    <label htmlFor="page-jump" className="text-muted">
+                      Go to page
+                    </label>
+                    <input
+                      id="page-jump"
+                      type="number"
+                      min={1}
+                      max={totalPages}
+                      value={pageInput}
+                      onChange={(e) => setPageInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleJumpToPage();
+                        }
+                      }}
+                      className="min-h-[44px] w-16 rounded-lg border border-border bg-surface px-2 text-base text-foreground focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 sm:min-h-[40px]"
+                      disabled={loading}
+                      inputMode="numeric"
+                    />
+                    <button type="button" onClick={handleJumpToPage} disabled={loading} className={secondaryButton}>
+                      Go
+                    </button>
                   </div>
                 )}
+              </nav>
+            )}
           </div>
         )}
-
-        <footer className="mt-10 border-t border-border pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-center text-xs text-muted sm:mt-16 sm:pt-8 sm:pb-24 sm:text-sm">
-          <p>
-            Unofficial fan content. Card data and images from{" "}
-            <a
-              href="https://scryfall.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent hover:underline"
-            >
-              Scryfall
-            </a>{" "}
-            and community tags from{" "}
-            <a
-              href="https://tagger.scryfall.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent hover:underline"
-            >
-              Scryfall Tagger
-            </a>
-            . Not endorsed by Wizards of the Coast or Scryfall.
-          </p>
-          <p className="mt-2">
-            <Link href="/about" className="text-accent hover:underline">
-              About
-            </Link>
-            <span className="mx-2 text-muted-soft">•</span>
-            <Link href="/explain" className="text-accent hover:underline">
-              Explain a query
-            </Link>
-            <span className="mx-2 text-muted-soft">•</span>
-            <Link href="/privacy" className="text-accent hover:underline">
-              Privacy Policy
-            </Link>
-          </p>
-        </footer>
       </div>
+
+      <SiteFooter />
 
       {selectedCard && selectedIndex !== null && resultCards && results && (
         <CardDetailPanel
@@ -1344,8 +1218,6 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
           isNavigating={loading}
         />
       )}
-
-      <BugReportButton userQuery={provenance.sourceQuery} scryfallQuery={editableQuery} />
     </main>
   );
 }

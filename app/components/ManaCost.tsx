@@ -45,7 +45,7 @@ export default function ManaCost({ manaCost }: { manaCost: string }) {
                     return (
                       <span
                         key={`${symbol}-${symbolIndex}`}
-                        className="text-xs text-gray-400 whitespace-nowrap"
+                        className="text-xs text-muted whitespace-nowrap"
                       >
                         {symbol}
                       </span>
@@ -66,19 +66,19 @@ export default function ManaCost({ manaCost }: { manaCost: string }) {
                         target.style.display = "none";
                         const textSpan = document.createElement("span");
                         textSpan.textContent = symbol;
-                        textSpan.className = "text-xs text-gray-400 whitespace-nowrap";
+                        textSpan.className = "text-xs text-muted whitespace-nowrap";
                         target.parentElement?.appendChild(textSpan);
                       }}
                     />
                   );
                 })
               ) : (
-                <span className="text-xs text-gray-400 whitespace-nowrap">
+                <span className="text-xs text-muted whitespace-nowrap">
                   {cost}
                 </span>
               )}
               {costIndex < costs.length - 1 && (
-                <span className="text-xs text-gray-500 mx-0.5">/</span>
+                <span className="text-xs text-muted mx-0.5">/</span>
               )}
             </div>
           );
@@ -91,7 +91,7 @@ export default function ManaCost({ manaCost }: { manaCost: string }) {
   const symbols = manaCost.match(/\{[^}]+\}/g) || [];
 
   if (symbols.length === 0) {
-    return <span className="text-xs text-gray-400 whitespace-nowrap">{manaCost}</span>;
+    return <span className="text-xs text-muted whitespace-nowrap">{manaCost}</span>;
   }
 
   return (
@@ -103,7 +103,7 @@ export default function ManaCost({ manaCost }: { manaCost: string }) {
           return (
             <span
               key={`${symbol}-${index}`}
-              className="text-xs text-gray-400 whitespace-nowrap"
+              className="text-xs text-muted whitespace-nowrap"
             >
               {symbol}
             </span>
@@ -124,7 +124,7 @@ export default function ManaCost({ manaCost }: { manaCost: string }) {
               target.style.display = "none";
               const textSpan = document.createElement("span");
               textSpan.textContent = symbol;
-              textSpan.className = "text-xs text-gray-400 whitespace-nowrap";
+              textSpan.className = "text-xs text-muted whitespace-nowrap";
               target.parentElement?.appendChild(textSpan);
             }}
           />

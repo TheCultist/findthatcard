@@ -112,11 +112,11 @@ export default function BugReportButton({ userQuery, scryfallQuery }: Props) {
     <>
       <button
         onClick={() => setOpen(true)}
-        aria-label="Report a bug or faulty search"
-        title="Report a bug"
-        className="fixed bottom-[4.5rem] right-6 z-50 rounded-lg border border-border bg-surface-muted p-2.5 text-foreground shadow-sm backdrop-blur-sm transition-colors duration-200 hover:border-red-500/50 hover:bg-surface hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        type="button"
+        className="inline-flex min-h-[44px] items-center gap-1 rounded underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-0"
       >
-        <BugAntIcon className="h-6 w-6" />
+        <BugAntIcon className="h-4 w-4" aria-hidden="true" />
+        Report this search
       </button>
 
       {open && (
@@ -238,7 +238,7 @@ export default function BugReportButton({ userQuery, scryfallQuery }: Props) {
                   <button
                     type="submit"
                     disabled={status === "loading" || !description.trim()}
-                    className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {status === "loading" ? "Sending…" : "Send report"}
                   </button>

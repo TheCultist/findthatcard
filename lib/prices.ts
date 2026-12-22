@@ -28,7 +28,7 @@ export type StoreId = "cardtrader" | "tcgplayer";
 
 /** Dark tile the brand wordmarks are designed for (CardTrader's is white); shared by grid and panel. */
 export const STORE_BUTTON_CLASS =
-  "rounded-lg border border-stone-400/60 bg-stone-600 transition-colors hover:border-stone-400 hover:bg-stone-500 dark:border-stone-600 dark:bg-stone-700 dark:hover:bg-stone-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "rounded-lg bg-[#3b342e] transition-colors hover:bg-[#554a40] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export interface StoreOffer {
   id: StoreId;
