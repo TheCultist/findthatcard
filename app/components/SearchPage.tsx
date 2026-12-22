@@ -248,6 +248,8 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
       try {
         const sort = sortRef.current;
         const prefer = preferRef.current;
+        /** The push lands on another route, which mounts a new page: its URL effect runs this search. */
+        let runsOnNextPage = false;
         if (options.updateUrl ?? true) {
           const nextUrl = buildSearchUrl(options.urlQuery ?? searchQuery, page, sort, prefer);
           const parsed = searchFromUrl(nextUrl);
@@ -271,8 +273,9 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
             next.sort !== current.sort ||
             next.prefer !== current.prefer
           ) {
-            // We run this search ourselves; stop the URL effect from firing a duplicate.
-            lastUrlSearchRef.current = next;
+            runsOnNextPage = nextUrl.split("?")[0] !== window.location.pathname;
+            // Otherwise we run this search ourselves; stop the URL effect from firing a duplicate.
+            if (!runsOnNextPage) lastUrlSearchRef.current = next;
             await Promise.resolve(router.push(nextUrl, { scroll: false })).catch((e) => {
               console.warn("[Search] router.push failed:", e);
             });
@@ -289,6 +292,8 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
           setEditableQuery("");
           setProvenance(options.provenance ?? provenanceForFreshRun(searchQuery));
         }
+        // Stay in the loading state until the new page takes over.
+        if (runsOnNextPage) return;
 
         try {
           const response = await fetch("/api/search", {
@@ -369,6 +374,13 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  // A search that lands on a pre-built SEO page never calls the API there, so record it here.
+  useEffect(() => {
+    if (initial && recallRun(initial.query)) {
+      updateRecentSearches((list) => addRecentSearch(list, initial.query));
+    }
+  }, [initial, updateRecentSearches]);
 
   useEffect(() => {
     fetchSymbolData();
