@@ -34,6 +34,8 @@ import {
   provenanceForEditedRun,
   provenanceForFreshRun,
   queryChanged as provenanceQueryChanged,
+  recallRun,
+  rememberRun,
   resultsUrlQuery,
   type EditStash,
   type Provenance,
@@ -75,6 +77,8 @@ type SearchOptions = {
    * which keeps the natural-language source; a fresh top-box run owns the provenance itself.
    */
   provenance?: Provenance;
+  /** Chip edits this run replaces, so the offer to restore them survives a change of route. */
+  restorable?: EditStash | null;
 };
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -144,6 +148,20 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ slug?: string | string[] }>();
+  const getQueryFromUrl = useCallback(() => {
+    const paramQuery = searchParams.get("q");
+    if (paramQuery) {
+      return paramQuery;
+    }
+    if (params?.slug) {
+      const slugValue = params.slug;
+      if (Array.isArray(slugValue) && slugValue.length === 0) {
+        return "";
+      }
+      return getQueryFromSlug(slugValue);
+    }
+    return "";
+  }, [params?.slug, searchParams]);
   /** The query/page/sort/printings the URL effect last handled (or that we pushed and ran ourselves). */
   const lastUrlSearchRef = useRef({
     query: initial?.query ?? "",
@@ -181,9 +199,13 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
   const [pageInput, setPageInput] = useState("1");
   const [exampleQueries, setExampleQueries] = useState<string[]>([]);
   const [proTip, setProTip] = useState("");
-  const [provenance, setProvenance] = useState<Provenance>(provenanceForFreshRun(initial?.query ?? ""));
+  const [provenance, setProvenance] = useState<Provenance>(
+    () => recallRun(getQueryFromUrl())?.provenance ?? provenanceForFreshRun(initial?.query ?? "")
+  );
   /** Chip edits a top-box search replaced; "Restore my edited query" brings them back. */
-  const [restorable, setRestorable] = useState<EditStash | null>(null);
+  const [restorable, setRestorable] = useState<EditStash | null>(
+    () => recallRun(getQueryFromUrl())?.restorable ?? null
+  );
   const [isEditingQuery, setIsEditingQuery] = useState(false);
   /**
    * The Scryfall query text of the last search that actually ran, and whether it failed. The
@@ -208,21 +230,6 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     setRecentSearches(next);
   }, []);
 
-  const getQueryFromUrl = useCallback(() => {
-    const paramQuery = searchParams.get("q");
-    if (paramQuery) {
-      return paramQuery;
-    }
-    if (params?.slug) {
-      const slugValue = params.slug;
-      if (Array.isArray(slugValue) && slugValue.length === 0) {
-        return "";
-      }
-      return getQueryFromSlug(slugValue);
-    }
-    return "";
-  }, [params?.slug, searchParams]);
-
   const handleSearch = useCallback(
     async (searchQuery: string, page: number = 1, options: SearchOptions = {}) => {
       if (!searchQuery.trim()) {
@@ -245,6 +252,13 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
           const nextUrl = buildSearchUrl(options.urlQuery ?? searchQuery, page, sort, prefer);
           const parsed = searchFromUrl(nextUrl);
           const next = { query: parsed.query, page: parsed.page, sort: sortKeyOf(parsed.sort), prefer: parsed.prefer };
+          if (!options.keepResults) {
+            // The push may land on another route (/search/<slug> or /search?q=), which remounts this page.
+            rememberRun(next.query, {
+              provenance: options.provenance ?? provenanceForFreshRun(searchQuery),
+              restorable: options.restorable ?? null,
+            });
+          }
           const current = {
             query: getQueryFromUrl().trim(),
             page: parsePage(searchParams.get("page")),
@@ -398,7 +412,11 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     setQuery(urlQuery);
     setCurrentPage(urlPage);
     setPageInput(String(urlPage));
-    void handleSearch(urlQuery, urlPage, { updateUrl: false, keepResults: pageOnly }).catch((err) => {
+    void handleSearch(urlQuery, urlPage, {
+      updateUrl: false,
+      keepResults: pageOnly,
+      provenance: recallRun(urlQuery)?.provenance,
+    }).catch((err) => {
       console.error("[Search] URL-driven search failed:", err);
       setError(formatErrorMessage(err));
       setLoading(false);
@@ -594,20 +612,22 @@ export default function SearchPage({ initial }: SearchPageProps = {}) {
     if (!query.trim()) return;
     (document.activeElement as HTMLElement | null)?.blur();
     // A fresh AI translation is about to replace the chip row; keep the edits restorable.
-    setRestorable(editStash(editableQuery, lastRun, provenance));
+    const stash = editStash(editableQuery, lastRun, provenance);
+    setRestorable(stash);
     setCurrentPage(1);
     setPageInput("1");
-    handleSearch(query, 1);
+    handleSearch(query, 1, { restorable: stash });
   };
 
   const handleChipClick = (chipQuery: string) => {
     // Closes the recent-searches list in the header, which is open while focus is inside it.
     (document.activeElement as HTMLElement | null)?.blur();
-    setRestorable(editStash(editableQuery, lastRun, provenance));
+    const stash = editStash(editableQuery, lastRun, provenance);
+    setRestorable(stash);
     setQuery(chipQuery);
     setCurrentPage(1);
     setPageInput("1");
-    handleSearch(chipQuery, 1);
+    handleSearch(chipQuery, 1, { restorable: stash });
   };
 
   /** Re-runs the current search in a new order, from page 1. The sort then sticks for new searches. */

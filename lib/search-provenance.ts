@@ -3,7 +3,7 @@
  * enabled, which natural-language query an edited Scryfall query descends from ("Refined from"),
  * what to stash when a new top-box search would overwrite chip edits ("Restore my edited query"),
  * and which query the URL should carry when paging or re-sorting. Kept out of the component so the
- * rules are testable without React.
+ * rules are testable without React. The one piece of state is the last run, see rememberRun.
  */
 
 /** The last search that actually ran: its Scryfall text and whether it failed. */
@@ -18,6 +18,25 @@ export type Provenance = { sourceQuery: string; refinedFrom: string | null };
 
 /** What "Restore my edited query" brings back after a top-box search replaced chip edits. */
 export type EditStash = { editableQuery: string; provenance: Provenance };
+
+/** What the results page knows about a run beyond its URL. */
+export type RunContext = { provenance: Provenance; restorable: EditStash | null };
+
+let lastRunContext: (RunContext & { urlQuery: string }) | null = null;
+
+/**
+ * Keeps the last run's context in memory, outside React: `/search?q=` and each `/search/<slug>` are
+ * separate pages to the router, so moving between them remounts the search page and drops its state.
+ * Browser only (called from event handlers); a reload starts clean.
+ */
+export function rememberRun(urlQuery: string, context: RunContext): void {
+  lastRunContext = { urlQuery: urlQuery.trim(), ...context };
+}
+
+/** The last run's context, if the page being shown is that run (matched on the URL's query). */
+export function recallRun(urlQuery: string): RunContext | null {
+  return lastRunContext?.urlQuery === urlQuery.trim() ? lastRunContext : null;
+}
 
 /** True while the edited text differs from the query whose results are on screen. */
 export function queryChanged(editableQuery: string, lastRunQuery: string): boolean {

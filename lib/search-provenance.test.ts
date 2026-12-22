@@ -1,6 +1,6 @@
 /**
  * search-provenance self-check (no network): the Search-button gating, the Refined-from
- * provenance, the Restore-my-edited-query stash, and the URL query for paging.
+ * provenance, the Restore-my-edited-query stash, its survival across routes, and the URL query for paging.
  *
  * Run: tsx lib/search-provenance.test.ts
  */
@@ -12,10 +12,13 @@ import {
   provenanceForEditedRun,
   provenanceForFreshRun,
   queryChanged,
+  recallRun,
+  rememberRun,
   resultsUrlQuery,
   type LastRun,
   type Provenance,
 } from "@/lib/search-provenance";
+import { buildSearchUrl, searchFromUrl } from "@/lib/search-url";
 
 let passed = 0;
 function check(name: string, cond: boolean, detail?: string): void {
@@ -70,6 +73,20 @@ const ran = (query: string, failed = false): LastRun => ({ query, failed });
   const runEdits = editStash("t:elf c:r", ran("t:elf c:r"), refined)!;
   check("already-run edits are stashed too", runEdits !== null && runEdits.editableQuery === "t:elf c:r");
   check("their provenance survives the restore", runEdits.provenance.refinedFrom === "red goblins");
+}
+
+// The last run survives a remount, but only for the page that shows that run.
+{
+  check("nothing to recall before the first run", recallRun("") === null && recallRun("blue sphinxes") === null);
+  const restorable = editStash("t:elf c:r", ran("t:goblin c:r"), provenanceForFreshRun("red goblins"));
+  // What a push to /search/<slug> hands to the page mounted there.
+  const landed = searchFromUrl(buildSearchUrl("blue sphinxes")).query;
+  rememberRun(landed, { provenance: provenanceForFreshRun("blue sphinxes"), restorable });
+  check("the new page gets the stash", recallRun("blue sphinxes")?.restorable === restorable);
+  check("another query gets nothing", recallRun("red goblins") === null);
+  rememberRun("t:elf c:r", { provenance: restorable!.provenance, restorable: null });
+  check("a restored run keeps its origin", recallRun("t:elf c:r")?.provenance.refinedFrom === "red goblins");
+  check("and the used offer is gone", recallRun("blue sphinxes") === null);
 }
 
 // The URL for paging/re-sorting reproduces what is on screen.
